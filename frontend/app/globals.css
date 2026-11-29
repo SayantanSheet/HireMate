@@ -1,0 +1,13 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-50: #eef6ff;
+  --color-brand-100: #d9eaff;
+  --color-brand-500: #2f6fed;
+  --color-brand-600: #2459c9;
+  --color-brand-700: #1d47a0;
+}
+
+body {
+  @apply bg-slate-50 text-slate-900 antialiased;
+}

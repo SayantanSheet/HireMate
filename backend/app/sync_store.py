@@ -1,0 +1,59 @@
+"""Synchronous MongoDB access for the agent graph.
+
+Why a second (sync) client? LangGraph's MongoDBSaver is synchronous, and our graph runs
+in a worker thread. The FastAPI side keeps using the async client (app/db.py).
+"""
+from __future__ import annotations
+
+from functools import lru_cache
+
+from bson import ObjectId
+from langgraph.checkpoint.mongodb import MongoDBSaver
+from pymongo import MongoClient
+from pymongo.database import Database
+from pymongo.errors import PyMongoError
+
+from app.config import get_settings
+from app.db import DatabaseUnavailable
+
+
+@lru_cache
+def sync_client() -> MongoClient:
+    client = MongoClient(get_settings().mongodb_uri, serverSelectionTimeoutMS=3000, tz_aware=True)
+    try:
+        client.admin.command("ping")
+    except PyMongoError as e:
+        raise DatabaseUnavailable("Cannot reach MongoDB (is `docker start hiremate-mongo` running?)") from e
+    return client
+
+
+def sync_db() -> Database:
+    return sync_client()[get_settings().mongodb_db]
+
+
+def make_checkpointer(db: Database | None = None) -> MongoDBSaver:
+    """Graph checkpoints go to <db>.checkpoints and <db>.checkpoint_writes."""
+    db = db if db is not None else sync_db()
+    return MongoDBSaver(db.client, db_name=db.name)
+
+
+class MongoStore:
+    """The two writes the graph does: save a match, save an application."""
+
+    def __init__(self, db: Database | None = None) -> None:
+        self.db = db if db is not None else sync_db()
+
+    def save_match(self, job_id: str, match: dict) -> None:
+        from datetime import datetime, timezone
+        self.db.jobs.update_one({"_id": ObjectId(job_id)},
+                                {"$set": {"match": match, "match_score": match["score"],
+                                          "matched_at": datetime.now(timezone.utc)}})
+
+    def save_application(self, app: dict) -> str:
+        # upsert by thread_id: if the tracker node runs twice, we still get ONE application
+        res = self.db.applications.find_one_and_update(
+            {"thread_id": app["thread_id"]},
+            {"$setOnInsert": app},
+            upsert=True, return_document=True,
+        )
+        return str(res["_id"])

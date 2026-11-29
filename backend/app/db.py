@@ -1,0 +1,69 @@
+"""MongoDB connection using PyMongo's official async client.
+
+(Motor, the old async driver, is deprecated; PyMongo >= 4.13 ships AsyncMongoClient.)
+Pattern: connect ONCE at startup, reuse the client, close at shutdown.
+In Phase 4 FastAPI's lifespan will call connect()/close().
+"""
+from __future__ import annotations
+
+from pymongo import ASCENDING, DESCENDING, AsyncMongoClient
+from pymongo.asynchronous.database import AsyncDatabase
+from pymongo.errors import PyMongoError
+
+from app.logging_setup import get_logger
+
+log = get_logger(__name__)
+
+_client: AsyncMongoClient | None = None
+_db: AsyncDatabase | None = None
+
+
+class DatabaseUnavailable(RuntimeError):
+    """MongoDB could not be reached. Message never contains the URI (it may hold a password)."""
+
+
+async def connect(uri: str | None = None, db_name: str | None = None) -> AsyncDatabase:
+    global _client, _db
+    if _db is not None:
+        return _db
+    if uri is None or db_name is None:
+        from app.config import get_settings
+
+        s = get_settings()
+        uri, db_name = uri or s.mongodb_uri, db_name or s.mongodb_db
+
+    client: AsyncMongoClient = AsyncMongoClient(uri, serverSelectionTimeoutMS=3000, tz_aware=True)
+    try:
+        await client.admin.command("ping")  # fail fast with a clear message
+    except PyMongoError as e:
+        await client.close()
+        raise DatabaseUnavailable(
+            "Cannot reach MongoDB. Is it running? For local Docker: "
+            "`docker start hiremate-mongo`. Also check MONGODB_URI in backend/.env."
+        ) from e
+    _client, _db = client, client[db_name]
+    log.info("Connected to MongoDB database '%s'", db_name)
+    return _db
+
+
+def get_db() -> AsyncDatabase:
+    if _db is None:
+        raise DatabaseUnavailable("Database not connected. Call `await connect()` first.")
+    return _db
+
+
+async def close() -> None:
+    global _client, _db
+    if _client is not None:
+        await _client.close()
+    _client, _db = None, None
+
+
+async def ensure_indexes(db: AsyncDatabase | None = None) -> None:
+    """Indexes make common queries fast. create_index is idempotent (safe to run every time)."""
+    db = db if db is not None else get_db()
+    await db.profiles.create_index([("updated_at", DESCENDING)])
+    await db.jobs.create_index([("created_at", DESCENDING)])
+    await db.runs.create_index([("job_id", ASCENDING)])
+    await db.applications.create_index([("status", ASCENDING)])
+    await db.applications.create_index([("job_id", ASCENDING)])

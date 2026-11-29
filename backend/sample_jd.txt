@@ -1,0 +1,18 @@
+Junior AI Engineer - Example Labs (Kolkata, Hybrid)
+
+About the role
+Example Labs builds AI assistants for small businesses. You will build LLM-powered agents and APIs.
+
+Requirements
+- 0-2 years of experience
+- Strong Python
+- Experience with LangChain or LangGraph
+- Building REST APIs with FastAPI
+- Working with databases such as MongoDB or PostgreSQL
+- Git
+
+Nice to have
+- Docker
+- RAG / vector search
+- React or Next.js
+- AWS

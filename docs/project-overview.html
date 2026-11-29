@@ -1,0 +1,1547 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HireMate — Project Overview</title>
+<meta name="description" content="Complete technical overview of HireMate, a multi-agent AI job application assistant built with LangGraph, FastAPI, Next.js and MongoDB.">
+<style>
+/* ---------- theme tokens ---------- */
+:root{
+  --bg:#fbfbfd; --surface:#ffffff; --surface-2:#f4f6f9; --text:#1b1f24; --muted:#5b6470; --faint:#8a929c;
+  --border:#e2e6eb; --accent:#2f6fed; --accent-soft:#e8f0ff; --accent-text:#1d47a0;
+  --code-bg:#f3f5f8; --code-text:#1f2a37;
+  --ok:#0f7b52; --ok-soft:#e3f6ee; --warn:#9a5b00; --warn-soft:#fff4dd; --bad:#b4233c; --bad-soft:#fde8ec;
+  --edge:#7b8794;
+  --n-sup:#64748b; --n-match:#7c3aed; --n-writer:#2f6fed; --n-review:#d97706; --n-human:#059669; --n-track:#0d9488;
+  --shadow:0 1px 2px rgba(16,24,40,.05), 0 1px 3px rgba(16,24,40,.06);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1116; --surface:#151a21; --surface-2:#1b212a; --text:#e6e9ee; --muted:#a2abb6; --faint:#76808c;
+    --border:#2a313b; --accent:#7aa2ff; --accent-soft:#1c2a47; --accent-text:#b7ccff;
+    --code-bg:#1a2029; --code-text:#dbe2ea;
+    --ok:#4cc79a; --ok-soft:#12302a; --warn:#f0b54d; --warn-soft:#352812; --bad:#ff8097; --bad-soft:#3a1720;
+    --edge:#8592a0;
+    --n-sup:#94a3b8; --n-match:#a78bfa; --n-writer:#7aa2ff; --n-review:#f59e0b; --n-human:#34d399; --n-track:#2dd4bf;
+    --shadow:none; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1116; --surface:#151a21; --surface-2:#1b212a; --text:#e6e9ee; --muted:#a2abb6; --faint:#76808c;
+  --border:#2a313b; --accent:#7aa2ff; --accent-soft:#1c2a47; --accent-text:#b7ccff;
+  --code-bg:#1a2029; --code-text:#dbe2ea;
+  --ok:#4cc79a; --ok-soft:#12302a; --warn:#f0b54d; --warn-soft:#352812; --bad:#ff8097; --bad-soft:#3a1720;
+  --edge:#8592a0;
+  --n-sup:#94a3b8; --n-match:#a78bfa; --n-writer:#7aa2ff; --n-review:#f59e0b; --n-human:#34d399; --n-track:#2dd4bf;
+  --shadow:none; color-scheme: dark;
+}
+
+/* ---------- base ---------- */
+*{box-sizing:border-box}
+html{scroll-behavior:smooth; scroll-padding-top:16px}
+body{margin:0; background:var(--bg); color:var(--text);
+  font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+code,pre,kbd{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace}
+code{font-size:.88em; background:var(--code-bg); color:var(--code-text); padding:.1em .35em; border-radius:4px; word-break:break-word}
+pre{background:var(--code-bg); color:var(--code-text); border:1px solid var(--border); border-radius:8px;
+  padding:14px 16px; overflow:auto; font-size:13.5px; line-height:1.55; margin:12px 0}
+pre code{background:none; padding:0; font-size:inherit; word-break:normal}
+h1,h2,h3,h4{line-height:1.25; margin:0}
+h2{font-size:1.6rem; margin-bottom:.4rem; letter-spacing:-.01em}
+h3{font-size:1.15rem; margin:1.6rem 0 .5rem}
+h4{font-size:1rem; margin:1rem 0 .3rem}
+p{margin:.6rem 0}
+ul,ol{padding-left:1.3rem; margin:.5rem 0}
+li{margin:.2rem 0}
+hr{border:0; border-top:1px solid var(--border); margin:2rem 0}
+.muted{color:var(--muted)}
+.small{font-size:.88rem}
+
+/* ---------- layout ---------- */
+.layout{display:grid; grid-template-columns:270px minmax(0,1fr); max-width:1280px; margin:0 auto}
+.toc{position:sticky; top:0; height:100vh; overflow-y:auto; padding:22px 14px 40px 20px; border-right:1px solid var(--border)}
+.toc .brand{font-weight:700; font-size:1.1rem; display:flex; align-items:center; gap:8px; margin:0 0 14px 6px; color:var(--text); text-decoration:none}
+.toc .brand .dot{width:10px; height:10px; border-radius:50%; background:var(--accent)}
+.toc ol{list-style:none; padding:0; margin:0; counter-reset:toc}
+.toc li{margin:0}
+.toc a{display:flex; gap:8px; padding:5px 8px; border-radius:6px; color:var(--muted); text-decoration:none; font-size:.9rem; line-height:1.35}
+.toc ol a::before{counter-increment:toc; content:counter(toc); min-width:1.4em; text-align:right; color:var(--faint); font-variant-numeric:tabular-nums}
+.toc a:hover{background:var(--surface-2); color:var(--text)}
+.toc a.active{background:var(--accent-soft); color:var(--accent-text); font-weight:600}
+main{padding:28px 44px 80px; min-width:0}
+section{padding:26px 0 30px; border-bottom:1px solid var(--border)}
+section:last-of-type{border-bottom:0}
+.sec-num{display:inline-block; font-size:.78rem; font-weight:700; color:var(--accent); letter-spacing:.06em; text-transform:uppercase; margin-bottom:4px}
+.lead{font-size:1.06rem; color:var(--muted); max-width:70ch}
+
+.topbar{position:fixed; top:12px; right:16px; z-index:30; display:flex; gap:8px}
+.btn{font:inherit; font-size:.85rem; border:1px solid var(--border); background:var(--surface); color:var(--text);
+  border-radius:8px; padding:6px 11px; cursor:pointer; box-shadow:var(--shadow)}
+.btn:hover{border-color:var(--accent)}
+#menuBtn{display:none}
+
+/* ---------- components ---------- */
+.hero{padding:36px 0 30px}
+.hero h1{font-size:2.7rem; letter-spacing:-.02em}
+.hero .pitch{font-size:1.2rem; color:var(--muted); margin:.6rem 0 1.2rem; max-width:62ch}
+.badges{display:flex; flex-wrap:wrap; gap:8px; margin:12px 0}
+.badge{display:inline-flex; align-items:center; gap:6px; font-size:.82rem; font-weight:600; padding:5px 11px; border-radius:999px;
+  background:var(--accent-soft); color:var(--accent-text); border:1px solid transparent}
+.badge.alt{background:var(--surface-2); color:var(--text); border-color:var(--border)}
+.stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-top:22px}
+.stat{background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px 16px; box-shadow:var(--shadow)}
+.stat b{display:block; font-size:1.5rem; font-variant-numeric:tabular-nums}
+.stat span{font-size:.82rem; color:var(--muted)}
+
+.grid2{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px}
+.grid3{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px}
+.card{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px 18px; box-shadow:var(--shadow)}
+.card h3{margin-top:0}
+.card h4:first-child{margin-top:0}
+.agent{border-top:4px solid var(--c, var(--accent))}
+.agent .where{font-size:.78rem; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.05em}
+.agent dl{margin:.5rem 0 0; display:grid; grid-template-columns:92px minmax(0,1fr); gap:6px 12px; font-size:.92rem}
+.agent dt{font-weight:600; color:var(--muted)}
+.agent dd{margin:0}
+.agent ul{margin:0; padding-left:1.1rem}
+
+.callout{border-left:4px solid var(--accent); background:var(--accent-soft); padding:12px 16px; border-radius:0 8px 8px 0; margin:14px 0}
+.callout.ok{border-color:var(--ok); background:var(--ok-soft)}
+.callout.warn{border-color:var(--warn); background:var(--warn-soft)}
+.callout.bad{border-color:var(--bad); background:var(--bad-soft)}
+.callout p:first-child{margin-top:0} .callout p:last-child{margin-bottom:0}
+
+.table-wrap{overflow-x:auto; margin:12px 0; border:1px solid var(--border); border-radius:10px}
+table{border-collapse:collapse; width:100%; font-size:.92rem; background:var(--surface)}
+th,td{text-align:left; vertical-align:top; padding:9px 12px; border-bottom:1px solid var(--border)}
+th{background:var(--surface-2); font-weight:600; font-size:.85rem; white-space:nowrap}
+tr:last-child td{border-bottom:0}
+tbody tr:nth-child(even) td{background:color-mix(in srgb, var(--surface-2) 45%, transparent)}
+td code{white-space:nowrap}
+td.wrap code{white-space:normal}
+
+.method{display:inline-block; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.75rem; font-weight:700; padding:2px 7px; border-radius:5px}
+.m-get{background:var(--ok-soft); color:var(--ok)} .m-post{background:var(--accent-soft); color:var(--accent-text)}
+.m-put{background:var(--warn-soft); color:var(--warn)} .m-patch{background:var(--bad-soft); color:var(--bad)}
+
+.pill{display:inline-block; font-size:.76rem; font-weight:600; padding:1px 8px; border-radius:999px; background:var(--surface-2); border:1px solid var(--border)}
+.pill.ok{background:var(--ok-soft); color:var(--ok); border-color:transparent}
+.pill.warn{background:var(--warn-soft); color:var(--warn); border-color:transparent}
+.pill.bad{background:var(--bad-soft); color:var(--bad); border-color:transparent}
+.pill.blue{background:var(--accent-soft); color:var(--accent-text); border-color:transparent}
+
+.figure{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px; margin:16px 0}
+.figure svg{width:100%; height:auto; display:block}
+.figcap{font-size:.85rem; color:var(--muted); margin-top:8px}
+
+/* svg styling */
+.svg-box{fill:var(--surface-2); stroke:var(--border); stroke-width:1.5}
+.svg-box.accent{stroke:var(--accent)}
+.svg-t{fill:var(--text); font:600 15px system-ui,sans-serif}
+.svg-s{fill:var(--muted); font:12px system-ui,sans-serif}
+.svg-l{fill:var(--muted); font:12px system-ui,sans-serif}
+.svg-edge{stroke:var(--edge); stroke-width:1.6; fill:none}
+.svg-edge.dash{stroke-dasharray:5 4}
+.svg-arrow{fill:var(--edge)}
+.svg-num{fill:var(--accent)} .svg-numt{fill:#fff; font:700 12px system-ui,sans-serif}
+.svg-labbg{fill:var(--surface)}
+.node{stroke-width:2; fill:var(--surface)}
+.n-sup{stroke:var(--n-sup)} .n-match{stroke:var(--n-match)} .n-writer{stroke:var(--n-writer)}
+.n-review{stroke:var(--n-review)} .n-human{stroke:var(--n-human)} .n-track{stroke:var(--n-track)}
+.n-term{stroke:var(--edge); fill:var(--surface-2)}
+
+/* code blocks with copy */
+.cmd{position:relative}
+.cmd pre{padding-right:78px}
+.copy{position:absolute; top:8px; right:8px; font:600 12px system-ui,sans-serif; padding:4px 10px; border-radius:6px;
+  border:1px solid var(--border); background:var(--surface); color:var(--text); cursor:pointer}
+.copy:hover{border-color:var(--accent)}
+.copy.done{color:var(--ok); border-color:var(--ok)}
+.out{font-size:.85rem; color:var(--muted); margin:-4px 0 14px}
+.out pre{margin:4px 0}
+
+/* timeline (walkthrough) */
+.steps{counter-reset:step; list-style:none; padding:0; margin:12px 0}
+.steps > li{position:relative; padding:0 0 18px 46px; margin:0}
+.steps > li::before{counter-increment:step; content:counter(step); position:absolute; left:0; top:0; width:30px; height:30px;
+  border-radius:50%; background:var(--accent); color:#fff; font-weight:700; font-size:.85rem; display:flex; align-items:center; justify-content:center}
+.steps > li::after{content:""; position:absolute; left:14px; top:32px; bottom:2px; width:2px; background:var(--border)}
+.steps > li:last-child::after{display:none}
+.steps h4{margin:4px 0 4px}
+.screen{background:var(--surface); border:1px dashed var(--border); border-radius:8px; padding:10px 12px; font-size:.9rem; margin:8px 0}
+.screen b.lbl{display:block; font-size:.74rem; text-transform:uppercase; letter-spacing:.06em; color:var(--faint); margin-bottom:4px}
+.tl{font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.82rem; line-height:1.7}
+.tl .n{display:inline-block; min-width:88px; font-weight:700}
+.c-sup{color:var(--n-sup)} .c-match{color:var(--n-match)} .c-writer{color:var(--n-writer)} .c-review{color:var(--n-review)}
+.c-human{color:var(--n-human)} .c-track{color:var(--n-track)}
+
+/* tree */
+.tree{font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; line-height:1.6; white-space:pre; overflow:auto;
+  background:var(--code-bg); color:var(--code-text); border:1px solid var(--border); border-radius:8px; padding:14px 16px}
+.tree .d{color:var(--accent); font-weight:700} .tree .c{color:var(--faint)}
+
+/* Q&A + glossary */
+details.qa{background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:0; margin:8px 0}
+details.qa summary{cursor:pointer; padding:12px 16px; font-weight:600; list-style:none; display:flex; gap:10px}
+details.qa summary::-webkit-details-marker{display:none}
+details.qa summary::before{content:"+"; color:var(--accent); font-weight:700; width:12px}
+details.qa[open] summary::before{content:"–"}
+details.qa .a{padding:0 16px 14px 38px; color:var(--text)}
+dl.gloss{display:grid; grid-template-columns:200px minmax(0,1fr); gap:0; border:1px solid var(--border); border-radius:10px; overflow:hidden; background:var(--surface)}
+dl.gloss dt, dl.gloss dd{margin:0; padding:10px 14px; border-bottom:1px solid var(--border)}
+dl.gloss dt{font-weight:700; background:var(--surface-2)}
+dl.gloss dt:last-of-type, dl.gloss dd:last-of-type{border-bottom:0}
+
+.formula{font-family:ui-monospace,Menlo,Consolas,monospace; font-size:1.05rem; background:var(--surface); border:1px solid var(--border);
+  border-radius:10px; padding:14px 18px; text-align:center; margin:12px 0; overflow-x:auto}
+.mock{border:1px solid var(--border); border-radius:10px; background:var(--surface); padding:12px 14px; font-size:.88rem}
+
+/* ---------- responsive ---------- */
+@media (max-width: 1000px){
+  .grid3{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width: 860px){
+  .layout{display:block}
+  #menuBtn{display:inline-block}
+  .toc{position:fixed; inset:0 auto 0 0; width:min(300px,85vw); z-index:40; background:var(--bg); transform:translateX(-102%);
+    transition:transform .2s ease; box-shadow:0 0 30px rgba(0,0,0,.25)}
+  .toc.open{transform:none}
+  main{padding:58px 18px 60px}
+  .grid2,.grid3{grid-template-columns:minmax(0,1fr)}
+  .hero h1{font-size:2.1rem}
+  dl.gloss{grid-template-columns:minmax(0,1fr)}
+  dl.gloss dt{border-bottom:0}
+  .agent dl{grid-template-columns:minmax(0,1fr)}
+  .agent dt{margin-top:4px}
+}
+
+/* ---------- print ---------- */
+@media print{
+  :root, :root[data-theme="dark"]{
+    --bg:#fff; --surface:#fff; --surface-2:#f4f6f9; --text:#000; --muted:#333; --faint:#555; --border:#ccc;
+    --code-bg:#f5f5f5; --code-text:#000; --accent:#1d47a0; --accent-soft:#eef3ff; --accent-text:#1d47a0; color-scheme:light;
+  }
+  .toc,.topbar,.copy{display:none !important}
+  .layout{display:block; max-width:none}
+  main{padding:0}
+  section{break-inside:auto; page-break-inside:auto}
+  .card,.figure,.table-wrap,pre,.callout,details.qa{break-inside:avoid}
+  details.qa .a{display:block !important}
+  a{color:inherit; text-decoration:none}
+  body{font-size:11.5pt}
+  .hero{padding-top:0}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <button class="btn" id="menuBtn" aria-controls="toc" aria-expanded="false">☰ Contents</button>
+  <button class="btn" id="themeBtn" title="Switch light / dark mode">◐ Theme</button>
+</div>
+
+<div class="layout">
+
+<nav class="toc" id="toc" aria-label="Table of contents">
+  <a class="brand" href="#hero"><span class="dot"></span>HireMate</a>
+  <ol>
+    <li><a href="#hero">Overview</a></li>
+    <li><a href="#problem">Problem &amp; solution</a></li>
+    <li><a href="#features">Features</a></li>
+    <li><a href="#stack">Tech stack</a></li>
+    <li><a href="#architecture">Architecture</a></li>
+    <li><a href="#agents">The agent team</a></li>
+    <li><a href="#graph">The LangGraph graph</a></li>
+    <li><a href="#walkthrough">Step-by-step walkthrough</a></li>
+    <li><a href="#score">Match score formula</a></li>
+    <li><a href="#pages">Frontend pages</a></li>
+    <li><a href="#api">API reference</a></li>
+    <li><a href="#database">Database</a></li>
+    <li><a href="#hitl">Human-in-the-loop</a></li>
+    <li><a href="#safety">Safety &amp; reliability</a></li>
+    <li><a href="#testing">Testing</a></li>
+    <li><a href="#run">How to run</a></li>
+    <li><a href="#structure">Project structure</a></li>
+    <li><a href="#problems">Problems &amp; fixes</a></li>
+    <li><a href="#future">Limitations &amp; future work</a></li>
+    <li><a href="#interview">Interview questions</a></li>
+    <li><a href="#glossary">Glossary</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ============ 1. HERO ============ -->
+<section id="hero" class="hero">
+  <span class="sec-num">Project overview</span>
+  <h1>HireMate</h1>
+  <p class="pitch">A team of AI agents that reads your resume, analyses a job, scores the fit, and writes a tailored cover letter that uses only facts from your resume. You approve every letter yourself.</p>
+  <div class="badges">
+    <span class="badge">Multi-agent</span>
+    <span class="badge">LangGraph</span>
+    <span class="badge">RAG</span>
+    <span class="badge">Human-in-the-loop</span>
+    <span class="badge alt">FastAPI</span>
+    <span class="badge alt">Next.js</span>
+    <span class="badge alt">MongoDB</span>
+  </div>
+  <div class="stats">
+    <div class="stat"><b>8</b><span>agents and graph nodes</span></div>
+    <div class="stat"><b>16</b><span>API endpoints</span></div>
+    <div class="stat"><b>6</b><span>frontend pages</span></div>
+    <div class="stat"><b>62</b><span>automated tests, all with fake models</span></div>
+    <div class="stat"><b>0</b><span>applications submitted for you</span></div>
+  </div>
+  <div class="callout" style="margin-top:22px">
+    <p><b>The main design rule: "prompt is advice, code is the lock."</b> Prompts <i>ask</i> the AI to be honest and follow the rules. Plain Python code then <i>checks</i> the answer and removes anything that breaks a rule. The AI writes the text. The code decides what is true, what is allowed, and what the score is.</p>
+  </div>
+  <p class="small muted">This page was written from the source code in <code>backend/</code> and <code>frontend/</code>. All people, companies and resume details in the examples are made up.</p>
+</section>
+
+<!-- ============ 2. PROBLEM ============ -->
+<section id="problem">
+  <span class="sec-num">Section 2</span>
+  <h2>The problem and the solution</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>The problem</h3>
+      <ul>
+        <li>Writing a good, tailored cover letter for every job takes a long time.</li>
+        <li>Generic AI tools are quick, but they often <b>invent</b> skills, numbers or experience. That can hurt a candidate in an interview.</li>
+        <li>It is hard to see honestly how well your resume fits a job, and which skills are missing.</li>
+        <li>Job seekers lose track of where they applied and what happened next.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>The solution</h3>
+      <ul>
+        <li>Specialised agents each do one job: parse, analyse, match, write, review.</li>
+        <li>A <b>match score computed by code</b>, with a resume quote as evidence for every matched skill.</li>
+        <li>A <b>two-layer reviewer</b> (code checks plus an AI fact-check) blocks invented claims.</li>
+        <li>The graph <b>pauses for your approval</b>. You can approve, edit, or send feedback.</li>
+        <li>Approved letters go to a <b>status board</b>. HireMate never applies for you.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3. FEATURES ============ -->
+<section id="features">
+  <span class="sec-num">Section 3</span>
+  <h2>Features</h2>
+  <p class="lead">Every feature below exists in the code today. Paths are relative to the project root.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Feature</th><th>What it does</th><th>Implemented in</th></tr></thead>
+    <tbody>
+      <tr><td><b>Resume upload &amp; parsing</b></td><td>Upload a PDF (max 5 MB, must start with <code>%PDF</code>, must have selectable text). pypdf extracts the text, then an LLM turns it into a structured profile.</td><td class="wrap"><code>backend/app/agents/resume_parser.py</code>, <code>POST /api/resume</code> in <code>backend/app/main.py</code>, <code>frontend/app/resume/page.tsx</code></td></tr>
+      <tr><td><b>Grounding lock for resumes</b></td><td><code>ground_profile()</code> removes any name, skill, company, institution, project, technology or link that does not appear in the PDF text, and any achievement whose numbers are not in the PDF.</td><td class="wrap"><code>backend/app/agents/resume_parser.py</code></td></tr>
+      <tr><td><b>Editable profile</b></td><td>You can correct the parsed name, skills and experience and save them. You are the source of truth.</td><td class="wrap"><code>PUT /api/resume</code>, <code>ProfileEditor</code> in <code>frontend/app/resume/page.tsx</code></td></tr>
+      <tr><td><b>Job from pasted text</b></td><td>Paste a job description (at least 50 characters). The Job Analyzer extracts the title, company, location, required skills, nice-to-have skills and experience needed.</td><td class="wrap"><code>backend/app/agents/job_analyzer.py</code>, <code>frontend/app/jobs/page.tsx</code></td></tr>
+      <tr><td><b>Job from a careers URL</b></td><td>Downloads the page directly. LinkedIn, Naukri and Indeed are refused. Local and private addresses are refused. If the page is too short (for example, it is built with JavaScript), Groq's <code>browser_search</code> tool is used, at most once per job, and the real source URLs are kept.</td><td class="wrap"><code>check_url</code>, <code>fetch_job_text</code>, <code>load_job_from_url</code>, <code>SearchBudget</code> in <code>job_analyzer.py</code></td></tr>
+      <tr><td><b>Grounding lock for jobs</b></td><td>Any skill the model returns that the posting never mentions (as a whole word: "Go" does not count inside "Google") is removed. <code>source_url</code> and <code>sources</code> are set by code, never by the model.</td><td class="wrap"><code>analyze_job()</code> in <code>job_analyzer.py</code></td></tr>
+      <tr><td><b>RAG matcher</b></td><td>For each job skill: an exact whole-word match first; otherwise local embeddings and cosine similarity find the 3 closest resume chunks, and an LLM verifies them with a quote that must really be in those chunks.</td><td class="wrap"><code>backend/app/agents/matcher.py</code>, <code>backend/app/rag.py</code></td></tr>
+      <tr><td><b>Explainable match score</b></td><td>A score from 0 to 100, computed in Python with a weighted formula. The formula with your numbers is shown in the UI.</td><td class="wrap"><code>compute_score()</code> in <code>matcher.py</code>, <code>frontend/app/jobs/[id]/page.tsx</code></td></tr>
+      <tr><td><b>Evidence, missing skills, tips</b></td><td>Each matched skill shows a resume quote and whether it was matched by <span class="pill ok">exact</span> or <span class="pill blue">semantic</span>. Missing skills are listed. There are always exactly 3 tips, and tips that tell you to claim a missing skill are removed.</td><td class="wrap"><code>safe_tips()</code>, <code>_fallback_tips()</code> in <code>matcher.py</code></td></tr>
+      <tr><td><b>Auto-match and re-match</b></td><td>A new job is matched immediately if a profile exists, so the job list can show a score badge. A "Re-match" button recomputes it.</td><td class="wrap"><code>POST /api/jobs</code>, <code>POST /api/jobs/{id}/match</code> in <code>main.py</code></td></tr>
+      <tr><td><b>Agent graph (supervisor pattern)</b></td><td>A LangGraph StateGraph where a supervisor routes work between the Matcher, Writer, Reviewer, Human and Tracker nodes. Code locks decide which steps are allowed.</td><td class="wrap"><code>backend/app/graph.py</code>, <code>backend/app/agents/supervisor.py</code></td></tr>
+      <tr><td><b>Cover letter writer</b></td><td>Writes a letter of about 200–280 words using only profile facts and match evidence. It rewrites the letter to fix reviewer problems or to follow your feedback.</td><td class="wrap"><code>backend/app/agents/writer.py</code></td></tr>
+      <tr><td><b>Two-layer reviewer</b></td><td>Code checks (invented numbers, links/emails, claims of missing skills) plus an LLM fact-check. A letter is approved only if both layers pass.</td><td class="wrap"><code>backend/app/agents/reviewer.py</code></td></tr>
+      <tr><td><b>Human approval</b></td><td>The graph pauses with <code>interrupt()</code>. You can approve, edit the letter, or send feedback (up to 3 rounds).</td><td class="wrap"><code>human_node</code> in <code>graph.py</code>, <code>frontend/app/runs/[thread]/page.tsx</code></td></tr>
+      <tr><td><b>Live timeline (SSE)</b></td><td>Every agent step is streamed to the browser as it happens, over Server-Sent Events.</td><td class="wrap"><code>backend/app/run_hub.py</code>, <code>GET /api/runs/{id}/stream</code>, run page</td></tr>
+      <tr><td><b>Runs survive restarts &amp; retry</b></td><td>The MongoDB checkpointer saves the graph state after every step. A paused run can continue after a server restart, and a failed run can be retried from its last checkpoint.</td><td class="wrap"><code>make_checkpointer()</code> in <code>backend/app/sync_store.py</code>, <code>AgentRunner.retry</code> in <code>backend/app/runner.py</code></td></tr>
+      <tr><td><b>Applications board</b></td><td>Five columns (Ready to apply, Applied, Interview, Rejected, Offer). Drag and drop or a dropdown, with an optimistic update that is undone on error. Shows the letter, with a copy button.</td><td class="wrap"><code>frontend/app/applications/page.tsx</code>, <code>PATCH /api/applications/{id}</code>, <code>update_application_status()</code> in <code>repository.py</code></td></tr>
+      <tr><td><b>Dashboard</b></td><td>Profile name and skill count, number of jobs, average match score, and applications per status, all counted with MongoDB aggregation pipelines.</td><td class="wrap"><code>stats()</code> in <code>backend/app/repository.py</code>, <code>frontend/app/page.tsx</code></td></tr>
+      <tr><td><b>Model fallback chain</b></td><td>On a 429, a 5xx, a network error or a malformed answer, the next Groq model is tried automatically. A wrong API key fails at once with a clear message.</td><td class="wrap"><code>backend/app/llm.py</code></td></tr>
+      <tr><td><b>Command-line tools</b></td><td>Parse a resume, analyse or match a job, and run the full agent team with approval in the terminal, including resuming in a new process.</td><td class="wrap"><code>backend/scripts/cli.py</code>, <code>backend/scripts/agent.py</code>, <code>backend/scripts/check_db.py</code></td></tr>
+      <tr><td><b>Continuous integration</b></td><td>GitHub Actions run pytest against a MongoDB service container (with no API key), plus the frontend typecheck and build.</td><td class="wrap"><code>.github/workflows/ci.yml</code></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ============ 4. TECH STACK ============ -->
+<section id="stack">
+  <span class="sec-num">Section 4</span>
+  <h2>Tech stack</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Technology</th><th>Where it is used</th><th>Why it was chosen</th></tr></thead>
+    <tbody>
+      <tr><td><b>Python 3.10</b></td><td>The whole backend</td><td>The main language for AI tooling. CI also runs on 3.10.</td></tr>
+      <tr><td><b>FastAPI</b> (≥ 0.135)</td><td><code>app/main.py</code>: REST endpoints, file upload, SSE</td><td>Async, typed with Pydantic, with automatic docs at <code>/docs</code>. Built-in <code>EventSourceResponse</code> for SSE with keep-alive pings.</td></tr>
+      <tr><td><b>LangGraph</b> (1.x)</td><td><code>app/graph.py</code>: the agent graph</td><td>Explicit nodes, edges and shared state. Built-in <code>interrupt()</code> for human-in-the-loop, and checkpointers so a run can pause and resume.</td></tr>
+      <tr><td><b>langgraph-checkpoint-mongodb</b></td><td><code>MongoDBSaver</code> in <code>app/sync_store.py</code></td><td>Stores graph checkpoints in the same MongoDB, so paused runs survive a restart.</td></tr>
+      <tr><td><b>LangChain Core + langchain-groq</b></td><td><code>app/llm.py</code>: <code>ChatGroq</code>, <code>with_structured_output</code>, <code>with_fallbacks</code></td><td>Standard interfaces for structured output and model fallbacks. Easy to replace with fakes in tests.</td></tr>
+      <tr><td><b>Groq</b> (<code>gpt-oss-120b → gpt-oss-20b → qwen3.8-27b</code>)</td><td>All LLM calls, plus the <code>browser_search</code> tool for JavaScript-heavy job pages</td><td>Fast, with a free tier. Several models make a fallback chain for the frequent 429 and 503 errors.</td></tr>
+      <tr><td><b>fastembed</b> (<code>BAAI/bge-small-en-v1.5</code>) + <b>numpy</b></td><td><code>app/rag.py</code>: embeddings and cosine similarity</td><td>Runs locally on the CPU (no API quota, and the resume chunks are embedded on your own machine). The model is small (about 130 MB, cached in <code>backend/models/</code>).</td></tr>
+      <tr><td><b>pypdf</b></td><td>Resume text extraction</td><td>Pure Python, with no system dependencies.</td></tr>
+      <tr><td><b>httpx</b></td><td>Fetching job pages (15 s timeout, follows redirects)</td><td>A modern HTTP client. It is also used for in-process API tests (<code>ASGITransport</code>).</td></tr>
+      <tr><td><b>Pydantic v2</b></td><td><code>app/schemas.py</code>, <code>app/api_models.py</code></td><td>One set of classes is used for the LLM output shape, the MongoDB documents and the API responses.</td></tr>
+      <tr><td><b>MongoDB</b> + <b>PyMongo</b> (≥ 4.13)</td><td><code>app/db.py</code>, <code>app/repository.py</code> (async), <code>app/sync_store.py</code> (sync)</td><td>Nested JSON-like documents map 1:1 to Pydantic models, with no ORM or migrations. The same database also stores checkpoints. Aggregation pipelines power the dashboard. PyMongo now ships an official async client (Motor is deprecated).</td></tr>
+      <tr><td><b>Next.js 16</b> (App Router) + <b>React 19</b></td><td><code>frontend/app/*</code></td><td>File-based routing and a modern React. All pages are client components that call the API.</td></tr>
+      <tr><td><b>TypeScript 5.9</b> (strict)</td><td><code>frontend/lib/types.ts</code>, <code>frontend/lib/api.ts</code></td><td>One types file mirrors the Pydantic models. <code>noUncheckedIndexedAccess</code> catches missing values.</td></tr>
+      <tr><td><b>Tailwind CSS 4</b></td><td>All styling (<code>frontend/components/ui.tsx</code>)</td><td>Fast to build with, and no component library is needed.</td></tr>
+      <tr><td><b>EventSource (SSE)</b></td><td><code>frontend/app/runs/[thread]/page.tsx</code></td><td>Built into the browser, reconnects automatically, and is one-way, which is all a progress stream needs.</td></tr>
+      <tr><td><b>pytest</b> + pytest-asyncio</td><td><code>backend/tests/</code></td><td>Async tests for the repository and API layers.</td></tr>
+      <tr><td><b>Docker</b></td><td>Local MongoDB (<code>mongodb/mongodb-community-server</code>) and the CI service (<code>mongo:8</code>)</td><td>A one-command database, bound to localhost only.</td></tr>
+      <tr><td><b>GitHub Actions</b></td><td><code>.github/workflows/ci.yml</code></td><td>Runs tests on every push and pull request, with no secrets needed.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ============ 5. ARCHITECTURE ============ -->
+<section id="architecture">
+  <span class="sec-num">Section 5</span>
+  <h2>Architecture</h2>
+  <p class="lead">Three layers: a browser app, an API server that runs the agents, and the services they use (Groq for language, fastembed for vectors, MongoDB for storage).</p>
+  <div class="figure">
+    <svg viewBox="0 0 920 420" role="img" aria-labelledby="archTitle">
+      <title id="archTitle">HireMate architecture: Browser to FastAPI to LangGraph, which use Groq, fastembed and MongoDB</title>
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="svg-arrow"/></marker>
+      </defs>
+      <!-- boxes -->
+      <rect class="svg-box accent" x="20" y="30" width="220" height="100" rx="12"/>
+      <text class="svg-t" x="130" y="66" text-anchor="middle">Browser</text>
+      <text class="svg-s" x="130" y="88" text-anchor="middle">Next.js 16 · React 19 · TypeScript</text>
+      <text class="svg-s" x="130" y="106" text-anchor="middle">fetch() + EventSource</text>
+
+      <rect class="svg-box accent" x="350" y="30" width="220" height="100" rx="12"/>
+      <text class="svg-t" x="460" y="66" text-anchor="middle">FastAPI backend</text>
+      <text class="svg-s" x="460" y="88" text-anchor="middle">REST · SSE · RunHub</text>
+      <text class="svg-s" x="460" y="106" text-anchor="middle">Resume Parser · Job Analyzer</text>
+
+      <rect class="svg-box accent" x="680" y="30" width="220" height="100" rx="12"/>
+      <text class="svg-t" x="790" y="66" text-anchor="middle">LangGraph agents</text>
+      <text class="svg-s" x="790" y="88" text-anchor="middle">Supervisor + 5 worker nodes</text>
+      <text class="svg-s" x="790" y="106" text-anchor="middle">runs in a worker thread</text>
+
+      <rect class="svg-box" x="220" y="300" width="280" height="96" rx="12"/>
+      <text class="svg-t" x="360" y="334" text-anchor="middle">MongoDB</text>
+      <text class="svg-s" x="360" y="356" text-anchor="middle">profiles · jobs · runs · applications</text>
+      <text class="svg-s" x="360" y="374" text-anchor="middle">checkpoints · checkpoint_writes</text>
+
+      <rect class="svg-box" x="590" y="300" width="150" height="96" rx="12"/>
+      <text class="svg-t" x="665" y="334" text-anchor="middle">Groq LLMs</text>
+      <text class="svg-s" x="665" y="356" text-anchor="middle">3-model fallback</text>
+      <text class="svg-s" x="665" y="374" text-anchor="middle">+ browser_search</text>
+
+      <rect class="svg-box" x="760" y="300" width="140" height="96" rx="12"/>
+      <text class="svg-t" x="830" y="334" text-anchor="middle">fastembed</text>
+      <text class="svg-s" x="830" y="356" text-anchor="middle">bge-small, local</text>
+      <text class="svg-s" x="830" y="374" text-anchor="middle">CPU, no API</text>
+
+      <!-- edges -->
+      <path class="svg-edge" d="M240,62 L346,62" marker-end="url(#ar)"/>
+      <path class="svg-edge" d="M350,104 L244,104" marker-end="url(#ar)"/>
+      <path class="svg-edge" d="M570,80 L676,80" marker-end="url(#ar)"/>
+      <path class="svg-edge" d="M745,130 L690,296" marker-end="url(#ar)"/>
+      <path class="svg-edge" d="M835,130 L835,296" marker-end="url(#ar)"/>
+      <path class="svg-edge" d="M705,130 L470,296" marker-end="url(#ar)"/>
+      <path class="svg-edge" d="M420,130 L380,296" marker-end="url(#ar)"/>
+      <path class="svg-edge dash" d="M535,130 L620,296" marker-end="url(#ar)"/>
+
+      <!-- numbers -->
+      <g><circle class="svg-num" cx="293" cy="62" r="11"/><text class="svg-numt" x="293" y="66" text-anchor="middle">1</text></g>
+      <g><circle class="svg-num" cx="297" cy="104" r="11"/><text class="svg-numt" x="297" y="108" text-anchor="middle">2</text></g>
+      <g><circle class="svg-num" cx="623" cy="80" r="11"/><text class="svg-numt" x="623" y="84" text-anchor="middle">3</text></g>
+      <g><circle class="svg-num" cx="718" cy="213" r="11"/><text class="svg-numt" x="718" y="217" text-anchor="middle">4</text></g>
+      <g><circle class="svg-num" cx="835" cy="213" r="11"/><text class="svg-numt" x="835" y="217" text-anchor="middle">5</text></g>
+      <g><circle class="svg-num" cx="588" cy="213" r="11"/><text class="svg-numt" x="588" y="217" text-anchor="middle">6</text></g>
+      <g><circle class="svg-num" cx="400" cy="213" r="11"/><text class="svg-numt" x="400" y="217" text-anchor="middle">7</text></g>
+      <g><circle class="svg-num" cx="560" cy="180" r="11"/><text class="svg-numt" x="560" y="184" text-anchor="middle">8</text></g>
+    </svg>
+    <div class="figcap">Solid arrows show the main flow. The dashed arrow shows the AI calls made directly by the API on upload, outside the graph.</div>
+  </div>
+
+  <div class="table-wrap"><table>
+    <thead><tr><th>#</th><th>Arrow</th><th>What travels along it</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Browser → FastAPI</td><td>JSON requests and the PDF upload (multipart) to <code>http://localhost:8000/api/...</code>. Only the public API URL (<code>NEXT_PUBLIC_API_URL</code>) is known to the browser. CORS allows only the Next.js dev origin.</td></tr>
+      <tr><td>2</td><td>FastAPI → Browser</td><td>JSON responses, plus a <b>Server-Sent Events</b> stream (<code>text/event-stream</code>) with one event per agent step.</td></tr>
+      <tr><td>3</td><td>FastAPI → LangGraph</td><td><code>POST /api/jobs/{id}/run</code> creates a <code>thread_id</code>, and <code>RunHub</code> starts the graph in a thread pool (4 workers). The API returns <code>202</code> immediately. A decision (<code>POST /decision</code>) continues the same thread with <code>Command(resume=...)</code>.</td></tr>
+      <tr><td>4</td><td>LangGraph → Groq</td><td>LLM calls from the Matcher (verifying skills and writing tips), Writer, Reviewer and Supervisor (only when it has a real choice). Each call falls back to the next model on errors.</td></tr>
+      <tr><td>5</td><td>LangGraph → fastembed</td><td>The Matcher embeds resume chunks and job skills locally, then ranks the chunks by cosine similarity.</td></tr>
+      <tr><td>6</td><td>LangGraph → MongoDB</td><td>A <b>sync</b> PyMongo client: <code>MongoDBSaver</code> writes a checkpoint after every step, <code>MongoStore</code> saves match results and the application, and run events are pushed into <code>runs.events</code>.</td></tr>
+      <tr><td>7</td><td>FastAPI → MongoDB</td><td>An <b>async</b> PyMongo client (<code>AsyncMongoClient</code>) for profiles, jobs, runs, applications and dashboard aggregations. It connects once at startup (lifespan) and closes at shutdown.</td></tr>
+      <tr><td>8</td><td>FastAPI → Groq (+ fastembed)</td><td>On upload, the API calls the Resume Parser and Job Analyzer directly (with <code>asyncio.to_thread</code>). Adding a job also runs the Matcher once, so the job list can show a score.</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="callout">
+    <p><b>Why two MongoDB clients?</b> FastAPI is async, but LangGraph's <code>MongoDBSaver</code> is synchronous. So the graph runs in worker threads with its own sync client, while the API keeps the event loop free with the async client.</p>
+  </div>
+</section>
+
+<!-- ============ 6. AGENTS ============ -->
+<section id="agents">
+  <span class="sec-num">Section 6</span>
+  <h2>The agent team</h2>
+  <p class="lead">The Resume Parser and Job Analyzer run <b>on upload</b>, because many runs reuse their results. The other six are <b>nodes in the LangGraph graph</b>. Every agent receives its model as a parameter, so tests can pass a fake one.</p>
+
+  <div class="grid2">
+    <div class="card agent" style="--c:var(--accent)">
+      <span class="where">Runs on upload · <code>agents/resume_parser.py</code></span>
+      <h3>Resume Parser</h3>
+      <dl>
+        <dt>Job</dt><dd>Turns a PDF resume into a structured <code>Profile</code>.</dd>
+        <dt>Input</dt><dd>PDF bytes (max 5 MB). The text is capped at 20,000 characters before it is sent to the LLM.</dd>
+        <dt>Output</dt><dd><code>Profile{name, skills[], experience[], education[], projects[]}</code>. The raw text is stored as <code>resume_text</code> in your database for the Matcher.</dd>
+        <dt>Tools</dt><dd>pypdf; Groq structured output (<code>invoke_structured(Profile, …)</code>).</dd>
+        <dt>Prompt rules</dt><dd><ul><li>Copy only what is written; never guess or add anything.</li><li>Use the resume's own words.</li><li>Leave missing fields null or empty.</li><li>Do not invent links, dates, numbers or achievements.</li></ul></dd>
+        <dt>Code locks</dt><dd><code>ground_profile()</code> drops a name, skill, company, institution, project, technology or link that is not in the text, and drops achievements with numbers that are not in the text. Only counts are logged.</dd>
+      </dl>
+    </div>
+
+    <div class="card agent" style="--c:var(--accent)">
+      <span class="where">Runs on upload · <code>agents/job_analyzer.py</code></span>
+      <h3>Job Analyzer</h3>
+      <dl>
+        <dt>Job</dt><dd>Turns a job posting (text or URL) into a structured <code>Job</code>.</dd>
+        <dt>Input</dt><dd>Pasted text (min 50, max 30,000 characters at the API; 15,000 are sent to the LLM), or an http(s) URL.</dd>
+        <dt>Output</dt><dd><code>Job{title, company, location, required_skills[], nice_to_have_skills[], experience_needed, source_url, sources[]}</code></dd>
+        <dt>Tools</dt><dd>httpx download (15 s timeout, 2 MB cap) and an HTML-to-text parser. Groq <code>browser_search</code> is used as a fallback (<code>gpt-oss</code> models only).</dd>
+        <dt>Prompt rules</dt><dd><ul><li>Use only what the posting says; use null or empty lists otherwise.</li><li>"Preferred / bonus / plus" means nice-to-have.</li><li>Short skill names copied from the posting.</li><li>Leave <code>source_url</code> and <code>sources</code> empty.</li></ul></dd>
+        <dt>Code locks</dt><dd>Blocked domains, an SSRF check, at most <b>1</b> search per job (<code>SearchBudget</code>), skills not in the posting removed, and provenance set by code.</dd>
+      </dl>
+    </div>
+
+    <div class="card agent" style="--c:var(--n-match)">
+      <span class="where">Graph node · <code>agents/matcher.py</code></span>
+      <h3>Matcher (RAG)</h3>
+      <dl>
+        <dt>Job</dt><dd>Finds evidence in the resume for each job skill and computes the score.</dd>
+        <dt>Input</dt><dd>The profile (with <code>resume_text</code>) and the job.</dd>
+        <dt>Output</dt><dd><code>MatchResult{score, matched[{skill, evidence, how, required}], missing_required[], missing_nice[], tips[3], formula}</code></dd>
+        <dt>Tools</dt><dd>Chunking (40 words, 10-word overlap), fastembed, numpy cosine; one Groq structured call (<code>MatchJudgement</code>) for all "close" skills plus the tips.</dd>
+        <dt>Prompt rules</dt><dd><ul><li>Mark a skill supported only if an excerpt clearly shows it (a direct equivalent like "Postgres" for "PostgreSQL" is fine).</li><li>Copy the evidence exactly; never invent it.</li><li>Exactly 3 tips on different topics.</li><li>Never tell the candidate to list a missing skill; suggest learning it instead.</li></ul></dd>
+        <dt>Code locks</dt><dd>Exact match first, with no AI. Similarity must be ≥ 0.62 before the AI is asked. A quote must be ≥ 10 characters and appear in the retrieved chunks. The score is computed in Python. <code>safe_tips()</code> and fallback tips guarantee 3 safe tips. If all models fail, the result uses exact matches only.</dd>
+      </dl>
+    </div>
+
+    <div class="card agent" style="--c:var(--n-writer)">
+      <span class="where">Graph node · <code>agents/writer.py</code></span>
+      <h3>Writer</h3>
+      <dl>
+        <dt>Job</dt><dd>Writes the cover letter, and rewrites it on reviewer problems or your feedback.</dd>
+        <dt>Input</dt><dd>Job title, company, location and required skills; <code>profile_facts()</code> (name, skills, experience, education, projects, with <b>no raw resume text</b>); match evidence; missing skills; the previous draft; reviewer problems; your feedback.</dd>
+        <dt>Output</dt><dd>Plain-text letter (≥ 100 characters).</dd>
+        <dt>Tools</dt><dd>None. Plain Groq chat at temperature 0.4. No web access.</dd>
+        <dt>Prompt rules</dt><dd><ul><li>About 200–280 words.</li><li>Only facts from CANDIDATE FACTS and MATCH EVIDENCE.</li><li>Never claim a MISSING skill (you may say you are keen to learn it).</li><li>No phone numbers, emails, addresses or links.</li><li>Plain text; start with "Dear Hiring Manager," and end with the candidate's name.</li><li>Follow feedback unless it breaks the hard rules.</li></ul></dd>
+        <dt>Code locks</dt><dd>Strips <code>&lt;think&gt;…&lt;/think&gt;</code> reasoning. A manual fallback loop treats an empty or very short answer as a failure and tries the next model.</dd>
+      </dl>
+    </div>
+
+    <div class="card agent" style="--c:var(--n-review)">
+      <span class="where">Graph node · <code>agents/reviewer.py</code></span>
+      <h3>Reviewer</h3>
+      <dl>
+        <dt>Job</dt><dd>Fact-checks the letter against the resume.</dd>
+        <dt>Input</dt><dd>The letter, profile, job and match.</dd>
+        <dt>Output</dt><dd><code>Review{approved, problems[]}</code>, stored with the letter <code>version</code> it reviewed.</dd>
+        <dt>Tools</dt><dd>Regex code checks; one Groq structured call (<code>Review</code>).</dd>
+        <dt>Prompt rules</dt><dd><ul><li>Strict fact-checker: list every skill, tool, number, company, job title, degree or achievement that the facts do not support.</li><li>Generic enthusiasm and mentions of the hiring company are fine.</li></ul></dd>
+        <dt>Code locks</dt><dd>Flags any number that is not in the resume or job post, any link or email that is not in the resume, and any sentence that names a missing skill without a learning word ("learn", "eager", "keen", "excited to", …). <b>approved = LLM approved AND no code problems.</b> If the LLM is down, the letter is marked not approved and a warning is added.</dd>
+      </dl>
+    </div>
+
+    <div class="card agent" style="--c:var(--n-sup)">
+      <span class="where">Graph node · <code>agents/supervisor.py</code></span>
+      <h3>Supervisor</h3>
+      <dl>
+        <dt>Job</dt><dd>Decides the next step after every worker.</dd>
+        <dt>Input</dt><dd>The whole graph state.</dd>
+        <dt>Output</dt><dd><code>Route{next, reason}</code>, plus a <code>steps</code> counter that grows by 1 each time.</dd>
+        <dt>Tools</dt><dd><code>allowed_steps(state)</code> in code; a Groq structured call only when there are 2 allowed options.</dd>
+        <dt>Prompt rules</dt><dd><ul><li>Pick the next step only from the ALLOWED list.</li><li>"writer" rewrites to fix problems; "human" shows the letter now (good when the problems left are minor).</li><li>Answer briefly.</li></ul></dd>
+        <dt>Code locks</dt><dd>If the model picks a step that is not allowed, code overrides it. If the LLM fails, the default rule is used. There is no LLM call when only one step is possible (this saves quota).</dd>
+      </dl>
+    </div>
+
+    <div class="card agent" style="--c:var(--n-human)">
+      <span class="where">Graph node · <code>human_node</code> in <code>graph.py</code></span>
+      <h3>Human approval</h3>
+      <dl>
+        <dt>Job</dt><dd>Pauses the graph and waits for your decision.</dd>
+        <dt>Input</dt><dd>The interrupt payload: <code>{cover_letter, review, match_score, feedback_left}</code>.</dd>
+        <dt>Output</dt><dd>approve → <code>approved=True</code>; edit → your text becomes the letter, with <code>approved=True</code> and <code>edited_by_human=True</code>; feedback → <code>feedback_pending=True</code> and <code>human_rounds+1</code>.</dd>
+        <dt>Tools</dt><dd>LangGraph <code>interrupt()</code> + the MongoDB checkpointer.</dd>
+        <dt>Prompt rules</dt><dd>No LLM here. You are the decision-maker.</dd>
+        <dt>Code locks</dt><dd>The decision is validated by Pydantic (<code>approve|edit|feedback</code>). At most <b>3</b> feedback rounds. Empty edits or feedback are refused. The node has no side effects before <code>interrupt()</code>, because that code runs again on resume.</dd>
+      </dl>
+    </div>
+
+    <div class="card agent" style="--c:var(--n-track)">
+      <span class="where">Graph node · <code>tracker_node</code> in <code>graph.py</code></span>
+      <h3>Tracker</h3>
+      <dl>
+        <dt>Job</dt><dd>Saves the approved letter as an application.</dd>
+        <dt>Input</dt><dd>The job, match score, final letter, the <code>edited_by_human</code> flag, and the <code>thread_id</code> (from the run config).</dd>
+        <dt>Output</dt><dd><code>application_id</code></dd>
+        <dt>Tools</dt><dd><code>MongoStore.save_application()</code> (sync PyMongo).</dd>
+        <dt>Prompt rules</dt><dd>No LLM here.</dd>
+        <dt>Code locks</dt><dd>An <b>upsert by <code>thread_id</code></b> with <code>$setOnInsert</code>, so one run always gives one application, even if the node runs twice. Status always starts as <code>ready</code> and is never "submitted".</dd>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 7. GRAPH ============ -->
+<section id="graph">
+  <span class="sec-num">Section 7</span>
+  <h2>The LangGraph graph</h2>
+  <p class="lead">A <b>supervisor pattern</b>: every worker reports back to the supervisor, and the supervisor picks the next worker. The graph is built in <code>build_graph()</code> in <code>backend/app/graph.py</code>.</p>
+
+  <div class="figure">
+    <svg viewBox="0 0 860 540" role="img" aria-labelledby="graphTitle">
+      <title id="graphTitle">LangGraph graph: START to supervisor; supervisor routes to matcher, writer, reviewer, human, tracker, or END; every worker returns to the supervisor</title>
+      <defs>
+        <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="svg-arrow"/></marker>
+      </defs>
+      <!-- edges -->
+      <path class="svg-edge" d="M132,272 L326,272" marker-end="url(#ar2)"/>
+      <path class="svg-edge" d="M532,272 L708,272" marker-end="url(#ar2)"/>
+      <path class="svg-edge" d="M370,240 L222,130" marker-start="url(#ar2)" marker-end="url(#ar2)"/>
+      <path class="svg-edge" d="M430,240 L430,100" marker-start="url(#ar2)" marker-end="url(#ar2)"/>
+      <path class="svg-edge" d="M490,240 L638,130" marker-start="url(#ar2)" marker-end="url(#ar2)"/>
+      <path class="svg-edge" d="M385,306 L272,436" marker-start="url(#ar2)" marker-end="url(#ar2)"/>
+      <path class="svg-edge" d="M475,306 L588,436" marker-start="url(#ar2)" marker-end="url(#ar2)"/>
+
+      <!-- nodes -->
+      <rect class="node n-term" x="40" y="252" width="90" height="40" rx="20"/>
+      <text class="svg-t" x="85" y="277" text-anchor="middle">START</text>
+      <rect class="node n-term" x="710" y="252" width="100" height="40" rx="20"/>
+      <text class="svg-t" x="760" y="277" text-anchor="middle">END</text>
+
+      <rect class="node n-sup" x="330" y="240" width="200" height="66" rx="12" style="stroke-width:3"/>
+      <text class="svg-t" x="430" y="268" text-anchor="middle">supervisor</text>
+      <text class="svg-s" x="430" y="288" text-anchor="middle">allowed_steps() + LLM</text>
+
+      <rect class="node n-match" x="90" y="74" width="160" height="56" rx="10"/>
+      <text class="svg-t" x="170" y="100" text-anchor="middle">matcher</text>
+      <text class="svg-s" x="170" y="118" text-anchor="middle">RAG + Python score</text>
+
+      <rect class="node n-writer" x="350" y="44" width="160" height="56" rx="10"/>
+      <text class="svg-t" x="430" y="70" text-anchor="middle">writer</text>
+      <text class="svg-s" x="430" y="88" text-anchor="middle">draft / rewrite</text>
+
+      <rect class="node n-review" x="610" y="74" width="160" height="56" rx="10"/>
+      <text class="svg-t" x="690" y="100" text-anchor="middle">reviewer</text>
+      <text class="svg-s" x="690" y="118" text-anchor="middle">code checks + LLM</text>
+
+      <rect class="node n-human" x="150" y="436" width="190" height="62" rx="10"/>
+      <text class="svg-t" x="245" y="462" text-anchor="middle">human</text>
+      <text class="svg-s" x="245" y="482" text-anchor="middle">interrupt() ⏸ you decide</text>
+
+      <rect class="node n-track" x="530" y="436" width="170" height="62" rx="10"/>
+      <text class="svg-t" x="615" y="462" text-anchor="middle">tracker</text>
+      <text class="svg-s" x="615" y="482" text-anchor="middle">upsert application</text>
+
+      <!-- labels -->
+      <rect class="svg-labbg" x="214" y="182" width="96" height="20" rx="4"/><text class="svg-l" x="262" y="196" text-anchor="middle">no match yet</text>
+      <rect class="svg-labbg" x="440" y="112" width="150" height="38" rx="4"/>
+      <text class="svg-l" x="446" y="126">no letter, feedback, or</text>
+      <text class="svg-l" x="446" y="142">rejected &amp; rewrites &lt; 2</text>
+      <rect class="svg-labbg" x="560" y="200" width="130" height="20" rx="4"/><text class="svg-l" x="625" y="214" text-anchor="middle">new draft to check</text>
+      <rect class="svg-labbg" x="150" y="360" width="190" height="36" rx="4"/>
+      <text class="svg-l" x="245" y="374" text-anchor="middle">reviewer approved,</text>
+      <text class="svg-l" x="245" y="390" text-anchor="middle">or rewrite limit reached</text>
+      <rect class="svg-labbg" x="560" y="364" width="100" height="20" rx="4"/><text class="svg-l" x="610" y="378" text-anchor="middle">you approved</text>
+      <rect class="svg-labbg" x="560" y="226" width="140" height="36" rx="4"/>
+      <text class="svg-l" x="630" y="240" text-anchor="middle">application saved,</text>
+      <text class="svg-l" x="630" y="256" text-anchor="middle">or step limit, no letter</text>
+    </svg>
+    <div class="figcap">Each two-headed arrow is a conditional edge from the supervisor plus a fixed edge back to it (<code>g.add_edge(worker, "supervisor")</code>). The supervisor's choice is stored in <code>state["next"]</code>, and <code>add_conditional_edges</code> maps it to a node, or <code>"finish"</code> to <code>END</code>. When a review was rejected and fewer than 2 rewrites have been done, the supervisor LLM chooses between <code>writer</code> and <code>human</code>; every other route is fixed by code.</div>
+  </div>
+
+  <h3>Shared state (<code>HireState</code>)</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Field</th><th>Type</th><th>Meaning</th><th>Written by</th></tr></thead>
+    <tbody>
+      <tr><td><code>job_id</code></td><td>str</td><td>The MongoDB id of the job</td><td>start input</td></tr>
+      <tr><td><code>profile</code></td><td>dict</td><td>The saved profile, including <code>resume_text</code></td><td>start input</td></tr>
+      <tr><td><code>job</code></td><td>dict</td><td>The saved job, including <code>raw_text</code></td><td>start input</td></tr>
+      <tr><td><code>match</code></td><td>dict | None</td><td>The MatchResult. The saved one is reused if the job was already matched.</td><td>start input / matcher</td></tr>
+      <tr><td><code>cover_letter</code></td><td>str | None</td><td>The current letter</td><td>writer / human (edit)</td></tr>
+      <tr><td><code>letter_version</code></td><td>int</td><td>+1 on every new draft</td><td>writer</td></tr>
+      <tr><td><code>review</code></td><td>dict | None</td><td><code>{approved, problems, version}</code>. The version tells which draft was reviewed.</td><td>reviewer</td></tr>
+      <tr><td><code>feedback</code></td><td>str | None</td><td>Your latest feedback</td><td>human</td></tr>
+      <tr><td><code>feedback_pending</code></td><td>bool</td><td>Feedback waiting for the writer</td><td>human / writer</td></tr>
+      <tr><td><code>rewrite_count</code></td><td>int</td><td>Automatic rewrites after a rejection. Reset to 0 by human feedback.</td><td>writer</td></tr>
+      <tr><td><code>human_rounds</code></td><td>int</td><td>Feedback rounds used</td><td>human</td></tr>
+      <tr><td><code>steps</code></td><td>int</td><td>Supervisor steps (the loop guard)</td><td>supervisor</td></tr>
+      <tr><td><code>next</code>, <code>reason</code></td><td>str</td><td>The routing decision and its explanation</td><td>supervisor (human may set <code>reason</code>)</td></tr>
+      <tr><td><code>approved</code></td><td>bool</td><td>You approved (or edited) the letter</td><td>human</td></tr>
+      <tr><td><code>edited_by_human</code></td><td>bool</td><td>The final letter is your own text</td><td>human</td></tr>
+      <tr><td><code>needs_human</code></td><td>bool</td><td>Your last decision was refused (empty edit, or feedback with none left), so the run must come back to you</td><td>human</td></tr>
+      <tr><td><code>application_id</code></td><td>str | None</td><td>Set after saving; makes the supervisor finish</td><td>tracker</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Conditional routing: <code>allowed_steps(state)</code></h3>
+  <p>The rules are checked from top to bottom, and the first one that matches wins. The first item in the list is the default.</p>
+  <pre><code>if application_id                                -&gt; ["finish"]          # saved: done
+if approved                                      -&gt; ["tracker"]         # you approved
+if needs_human                                   -&gt; ["human"]           # your last decision was refused: ask again
+if steps &gt;= 40                                   -&gt; ["human"] if a letter exists, else ["finish"]  # loop guard
+if match is None                                 -&gt; ["matcher"]         # no letter without a match
+if no cover_letter or feedback_pending           -&gt; ["writer"]
+if review missing or review.version != letter_version -&gt; ["reviewer"]   # every draft is reviewed
+if review.approved                               -&gt; ["human"]
+if rewrite_count &lt; 2                             -&gt; ["writer", "human"] # the ONLY real choice for the LLM
+else                                             -&gt; ["human"]           # rewrite limit: you decide</code></pre>
+
+  <h3>Every code-level lock</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Lock</th><th>Value</th><th>Where</th></tr></thead>
+    <tbody>
+      <tr><td>No letter without a match analysis</td><td>—</td><td><code>allowed_steps</code></td></tr>
+      <tr><td>Never reach the human or finish without a reviewed letter (the review version must equal the letter version)</td><td>—</td><td><code>allowed_steps</code></td></tr>
+      <tr><td>Never save without your approval</td><td>only <code>approved</code> unlocks <code>tracker</code></td><td><code>allowed_steps</code></td></tr>
+      <tr><td>Automatic rewrites after a rejection</td><td><code>MAX_REWRITES = 2</code></td><td><code>supervisor.py</code></td></tr>
+      <tr><td>Supervisor steps per run (the longest legitimate run needs 31). When the limit is reached, the letter goes to you for approve or edit; the run never stops silently without saving.</td><td><code>MAX_STEPS = 40</code></td><td><code>supervisor.py</code></td></tr>
+      <tr><td>A refused human decision always returns to the human, never to the writer</td><td><code>needs_human</code></td><td><code>allowed_steps</code>, <code>human_node</code></td></tr>
+      <tr><td>Feedback rounds from the human (one helper, <code>feedback_left()</code>, used by the graph, the status and the API)</td><td><code>MAX_HUMAN_FEEDBACK = 3</code></td><td><code>supervisor.py</code></td></tr>
+      <tr><td>A forbidden step picked by the LLM is overridden</td><td>falls back to <code>allowed[0]</code></td><td><code>supervisor.decide</code></td></tr>
+      <tr><td>Web searches per job</td><td><code>MAX_SEARCHES_PER_JOB = 1</code></td><td><code>job_analyzer.py</code></td></tr>
+      <tr><td>Resume and job text sent to the LLM</td><td>20,000 / 15,000 characters</td><td><code>resume_parser.py</code>, <code>job_analyzer.py</code></td></tr>
+      <tr><td>File and download sizes</td><td>PDF 5 MB, web page 2 MB</td><td>same</td></tr>
+      <tr><td>Semantic match threshold and number of chunks</td><td><code>SEMANTIC_MIN = 0.62</code>, <code>TOP_K = 3</code></td><td><code>matcher.py</code></td></tr>
+      <tr><td>Evidence must be a real quote</td><td>≥ 10 characters, a substring of the retrieved chunks</td><td><code>matcher.py</code></td></tr>
+      <tr><td>Exactly 3 tips, none suggesting you claim a missing skill</td><td>3</td><td><code>safe_tips</code>, <code>_fallback_tips</code></td></tr>
+      <tr><td>Minimum letter length</td><td>100 characters</td><td><code>writer.py</code></td></tr>
+      <tr><td>One application per run</td><td>upsert by <code>thread_id</code></td><td><code>sync_store.MongoStore</code></td></tr>
+      <tr><td>One active run per thread</td><td><code>launch()</code> returns False if one is running</td><td><code>run_hub.py</code></td></tr>
+      <tr><td>Decision only when the run is paused</td><td>409 otherwise</td><td><code>POST /decision</code>, <code>AgentRunner.resume</code></td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="callout ok">
+    <p><b>"Prompt is advice, code is the lock."</b> An LLM is probabilistic. It usually follows the rules in its prompt, but it cannot guarantee it. So every important rule appears twice: once in the prompt (so the model gets it right most of the time) and once in Python (so a wrong answer can never get through). Example: the supervisor prompt says "pick only from the ALLOWED list", and the code checks <code>if route.next not in allowed</code> and overrides it. The test <code>test_supervisor_cannot_skip_to_finish</code> proves that a model that always answers "finish" still cannot end the run early.</p>
+  </div>
+</section>
+
+<!-- ============ 8. WALKTHROUGH ============ -->
+<section id="walkthrough">
+  <span class="sec-num">Section 8</span>
+  <h2>Step-by-step walkthrough</h2>
+  <p class="lead">One full example run for a <b>fictional</b> candidate, <b>Sam Rivera</b>, who applies for the demo job in <code>backend/sample_jd.txt</code> ("Junior AI Engineer – Example Labs"). The model outputs shown are illustrative; the event texts match the strings the code produces.</p>
+
+  <ol class="steps">
+    <li>
+      <h4>Upload the resume — <code>/resume</code></h4>
+      <p>Sam uploads <code>sam-rivera-resume.pdf</code>. The page sends <code>POST /api/resume</code>. pypdf extracts the text, the Resume Parser calls Groq, and <code>ground_profile()</code> checks every item against the text. Say the model also returned the skill "Kubernetes", which is not in the PDF: the code removes it, and the log says <code>removed 1 ungrounded items</code>.</p>
+      <div class="screen"><b class="lbl">On screen</b>"Reading your resume... (10-20 seconds)", then an editable profile: Name <i>Sam Rivera</i>; Skills <i>Python, FastAPI, MongoDB, Git, SQL</i>; Experience <i>Backend Intern – Northwind Analytics – 2024</i>; Education <i>B.Tech in Computer Science – Example Institute of Technology</i> <span class="pill">2025</span>; Project <i>StudyBuddy</i> with <span class="pill blue">Python</span> <span class="pill blue">FastAPI</span> <span class="pill blue">MongoDB</span>.</div>
+    </li>
+    <li>
+      <h4>Add the job — <code>/jobs</code></h4>
+      <p>Sam pastes the job text and clicks <b>Analyse job</b> (<code>POST /api/jobs {"text": …}</code>). The Job Analyzer extracts the job, and the API saves it and runs the Matcher straight away because a profile exists.</p>
+      <div class="screen"><b class="lbl">On screen</b>"Analysing and matching...", then a new card at the top: <b>Junior AI Engineer</b> · Example Labs · Kolkata, Hybrid <span class="pill warn">69/100</span></div>
+    </li>
+    <li>
+      <h4>Read the match — <code>/jobs/[id]</code></h4>
+      <p>The Matcher found <b>Python, FastAPI, MongoDB, Git</b> as exact matches. "Docker" is not written in the resume, but the chunk "Packaged the service as a container image for deployment" was similar enough (≥ 0.62) that the LLM checked it and quoted that sentence, and the code confirmed the quote is in the chunk. LangGraph, React and AWS are missing. See <a href="#score">the score section</a> for the maths.</p>
+      <div class="screen"><b class="lbl">On screen</b>A large <b>69</b> with <code>100 x (2x4 + 1x1) / (2x5 + 1x3) = 69</code> and the note "Computed by code… not guessed by the AI". Matched skills with quotes and <span class="pill ok">exact</span>/<span class="pill blue">semantic</span> tags. Missing: <span class="pill bad">LangGraph</span> <span class="pill warn">React (nice)</span> <span class="pill warn">AWS (nice)</span>. Three tips, for example "Learn the basics of LangGraph and build a small agent project with it."</div>
+    </li>
+    <li>
+      <h4>Start the agents — "Generate cover letter"</h4>
+      <p><code>POST /api/jobs/{id}/run</code> returns <code>{"thread_id": "…"}</code> with status 202, and the browser goes to <code>/runs/{thread_id}</code>, which opens the SSE stream. The saved match is passed into the graph, so the matcher node is skipped.</p>
+      <div class="screen tl"><b class="lbl" style="font-family:system-ui">Live timeline</b>
+<span class="n c-sup">supervisor</span> next: writer - Match ready; writing the letter.<br>
+<span class="n c-writer">writer</span> draft v1 (243 words)<br>
+<span class="n c-sup">supervisor</span> next: reviewer - New letter needs a fact-check.<br>
+<span class="n c-review">reviewer</span> 1 problem(s) found</div>
+      <p>Draft v1 included "I have built agent workflows with LangGraph." LangGraph is a <i>missing</i> skill and the sentence has no learning word, so the code check reports: <code>Claims "LangGraph", which is not in your resume: "I have built agent workflows with LangGraph."</code></p>
+    </li>
+    <li>
+      <h4>Automatic rewrite</h4>
+      <p>The review was rejected and <code>rewrite_count</code> is 0 (less than 2), so the allowed steps are <code>["writer", "human"]</code>. Only now is the supervisor LLM asked. It picks <code>writer</code>. The Writer gets the previous draft plus "FIX THESE REVIEWER PROBLEMS".</p>
+      <div class="screen tl">
+<span class="n c-sup">supervisor</span> next: writer - One unsupported claim; a quick rewrite fixes it.<br>
+<span class="n c-writer">writer</span> draft v2 (236 words)<br>
+<span class="n c-sup">supervisor</span> next: reviewer - New letter needs a fact-check.<br>
+<span class="n c-review">reviewer</span> approved<br>
+<span class="n c-sup">supervisor</span> next: human - Letter is ready for your approval.</div>
+      <p class="small muted">Draft v2 says "I am keen to learn LangGraph" instead. The word "keen" makes the sentence acceptable to the code check.</p>
+    </li>
+    <li>
+      <h4>The graph pauses — approval panel</h4>
+      <p><code>human_node</code> calls <code>interrupt()</code>. The checkpoint is saved in MongoDB, a <code>waiting_for_human</code> event is sent, and the stream ends. The page fetches <code>GET /api/runs/{id}</code> to show the letter.</p>
+      <div class="screen"><b class="lbl">On screen</b>"Cover letter - draft v2" <span class="pill ok">Reviewer approved</span>, the letter in an editable text box, an <b>Approve</b> button, and "Or ask the writer for changes (3 left)" with a feedback box.</div>
+    </li>
+    <li>
+      <h4>Feedback round</h4>
+      <p>Sam types "Make it shorter and lead with the StudyBuddy project." and clicks <b>Send feedback</b> (<code>POST /decision {"action":"feedback","text":…}</code>). The graph resumes from the checkpoint.</p>
+      <div class="screen tl">
+<span class="n c-human">human</span> feedback received<br>
+<span class="n c-sup">supervisor</span> next: writer - Feedback from you to apply.<br>
+<span class="n c-writer">writer</span> draft v3 (198 words)<br>
+<span class="n c-sup">supervisor</span> next: reviewer - New letter needs a fact-check.<br>
+<span class="n c-review">reviewer</span> approved<br>
+<span class="n c-sup">supervisor</span> next: human - Letter is ready for your approval.</div>
+    </li>
+    <li>
+      <h4>Edit and approve</h4>
+      <p>Sam changes one sentence in the text box. The button changes to <b>Save my edit &amp; approve</b>, which sends <code>{"action":"edit","text": …}</code>. Your edited text becomes the final letter (<code>edited_by_human = true</code>).</p>
+      <div class="screen tl">
+<span class="n c-human">human</span> you approved (edited)<br>
+<span class="n c-sup">supervisor</span> next: tracker - You approved; saving the application.<br>
+<span class="n c-track">tracker</span> application saved (6650f1c2a9e4b1d3c8f0a123)<br>
+<span class="n c-sup">supervisor</span> next: finish - Done.</div>
+      <div class="screen"><b class="lbl">On screen</b>"Saved to your tracker — Status: <b>ready to apply</b>. HireMate never submits anything - open the job page and apply yourself." plus the final letter and a link to Applications.</div>
+    </li>
+    <li>
+      <h4>Track it — <code>/applications</code></h4>
+      <p>The card appears in <b>Ready to apply</b> with its score badge. Sam applies on the company's site, then drags the card to <b>Applied</b>. The card moves at once (optimistic update), and <code>PATCH /api/applications/{id} {"status":"applied"}</code> also adds an entry to <code>status_history</code>. The dashboard now shows 1 application under "Applied".</p>
+    </li>
+  </ol>
+</section>
+
+<!-- ============ 9. SCORE ============ -->
+<section id="score">
+  <span class="sec-num">Section 9</span>
+  <h2>How the match score is calculated</h2>
+  <p>Code from <code>backend/app/agents/matcher.py</code>:</p>
+  <pre><code>REQUIRED_WEIGHT = 2
+NICE_WEIGHT = 1
+
+def compute_score(matched_required, total_required, matched_nice, total_nice) -&gt; int:
+    total = REQUIRED_WEIGHT * total_required + NICE_WEIGHT * total_nice
+    if total == 0:
+        return 0
+    got = REQUIRED_WEIGHT * matched_required + NICE_WEIGHT * matched_nice
+    return round(100 * got / total)</code></pre>
+  <div class="formula">score = round( 100 × (2·matched_required + 1·matched_nice) / (2·total_required + 1·total_nice) )</div>
+
+  <h3>Which skills count as "matched"</h3>
+  <ol>
+    <li><b>Duplicates are removed first.</b> A skill listed as both required and nice-to-have counts only as required.</li>
+    <li><b>Exact:</b> the skill appears as a whole term in the resume text or in a profile skill. The match ignores case and spacing, and it is a whole-term match: "Go" does not match "Google", but "C++" and "Node.js" work. No AI call is needed.</li>
+    <li><b>Semantic:</b> otherwise, the resume is cut into 40-word chunks with a 10-word overlap, and the skill and the chunks are embedded locally. The top 3 chunks with cosine similarity ≥ 0.62 are sent to the LLM, which must answer <code>supported=true</code> with a quote. The code accepts the quote only if it is at least 10 characters long and appears in one of those chunks.</li>
+    <li><b>Missing:</b> everything else. If the LLM is unavailable, "close" skills count as missing (only exact matches score).</li>
+  </ol>
+
+  <h3>Worked example (fictional)</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Skill</th><th>Type</th><th>Weight</th><th>Result</th><th>Points</th></tr></thead>
+    <tbody>
+      <tr><td>Python</td><td>required</td><td>2</td><td><span class="pill ok">exact</span></td><td>2</td></tr>
+      <tr><td>LangGraph</td><td>required</td><td>2</td><td><span class="pill bad">missing</span></td><td>0</td></tr>
+      <tr><td>FastAPI</td><td>required</td><td>2</td><td><span class="pill ok">exact</span></td><td>2</td></tr>
+      <tr><td>MongoDB</td><td>required</td><td>2</td><td><span class="pill ok">exact</span></td><td>2</td></tr>
+      <tr><td>Git</td><td>required</td><td>2</td><td><span class="pill ok">exact</span></td><td>2</td></tr>
+      <tr><td>Docker</td><td>nice</td><td>1</td><td><span class="pill blue">semantic</span> ("Packaged the service as a container image…")</td><td>1</td></tr>
+      <tr><td>React</td><td>nice</td><td>1</td><td><span class="pill warn">missing</span></td><td>0</td></tr>
+      <tr><td>AWS</td><td>nice</td><td>1</td><td><span class="pill warn">missing</span></td><td>0</td></tr>
+      <tr><td colspan="2"><b>Total</b></td><td><b>2·5 + 1·3 = 13</b></td><td></td><td><b>2·4 + 1·1 = 9</b></td></tr>
+    </tbody>
+  </table></div>
+  <div class="formula">100 × 9 / 13 = 69.23… → <b>69</b></div>
+  <p>The UI shows the formula string the code builds: <code>100 x (2x4 + 1x1) / (2x5 + 1x3) = 69</code>.</p>
+  <div class="callout warn">
+    <p><b>Rounding detail:</b> Python's <code>round()</code> rounds exact halves to the nearest <i>even</i> number ("banker's rounding"). So 62.5 becomes <b>62</b>, not 63. The test <code>test_match_with_semantic_verification</code> checks exactly this case (5/8 → 62). The score badge is green at ≥ 75, amber at ≥ 50, and red below 50.</p>
+  </div>
+</section>
+
+<!-- ============ 10. PAGES ============ -->
+<section id="pages">
+  <span class="sec-num">Section 10</span>
+  <h2>Frontend pages</h2>
+  <p class="lead">All pages are client components (<code>"use client"</code>) under <code>frontend/app/</code>. They share the <code>Nav</code> bar (Dashboard, Resume, Jobs, Applications), the footer "HireMate only prepares material. It never applies for you.", and the UI kit in <code>components/ui.tsx</code> (<code>Card</code>, <code>Button</code>, <code>Spinner</code>, <code>Loading</code>, <code>ErrorBox</code>, <code>Empty</code>, <code>Pill</code>, <code>ScoreBadge</code>, <code>PageTitle</code>). Data loading uses the small <code>useApi()</code> hook (data, loading, error, reload).</p>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>Dashboard — <code>/</code></h3>
+      <p class="small muted"><code>app/page.tsx</code></p>
+      <ul>
+        <li><b>Shows:</b> 4 stat tiles (Profile name + skill count, Jobs analysed, Avg. match score, Applications) and a bar for each status.</li>
+        <li><b>Can do:</b> click tiles to go to Resume, Jobs or Applications.</li>
+        <li><b>API:</b> <code>GET /api/stats</code></li>
+        <li><b>States:</b> spinner while loading; an error box with "Try again"; "Start by uploading your resume" when there is no profile; "No applications yet…" when there are 0 applications.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Resume — <code>/resume</code></h3>
+      <p class="small muted"><code>app/resume/page.tsx</code></p>
+      <ul>
+        <li><b>Shows:</b> a PDF drop zone ("max 5 MB") and the parsed profile editor (name, skills as comma-separated text, experience rows, education, projects with technology pills).</li>
+        <li><b>Can do:</b> upload or replace the resume; edit the name, skills and experience; "Save changes".</li>
+        <li><b>API:</b> <code>GET /api/resume</code>, <code>POST /api/resume</code> (multipart), <code>PUT /api/resume</code></li>
+        <li><b>States:</b> "Reading your resume... (10-20 seconds)" while uploading; upload errors (not a PDF, scanned PDF, too large) shown in an error box; a 404 becomes the empty state "No resume yet"; "Saved." after saving.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Jobs — <code>/jobs</code></h3>
+      <p class="small muted"><code>app/jobs/page.tsx</code></p>
+      <ul>
+        <li><b>Shows:</b> an "Add a job" card with <b>Paste text</b> / <b>Job URL</b> toggles; a grid of job cards (title, company · location, required skills, score badge).</li>
+        <li><b>Can do:</b> add a job (the button is enabled at ≥ 50 characters of text or ≥ 8 characters of URL); open a job.</li>
+        <li><b>API:</b> <code>GET /api/jobs</code>, <code>POST /api/jobs</code></li>
+        <li><b>States:</b> "Analysing and matching..." on the button; errors such as "linkedin.com does not allow automated reading…"; "No jobs yet"; "not scored" badge when there is no match.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Job detail — <code>/jobs/[id]</code></h3>
+      <p class="small muted"><code>app/jobs/[id]/page.tsx</code></p>
+      <ul>
+        <li><b>Shows:</b> the title and subtitle (company · location · experience); source links; a large score with its formula; matched skills with evidence quotes and exact/semantic/nice-to-have pills; missing skills (red = required, amber = nice); 3 tips.</li>
+        <li><b>Can do:</b> <b>Re-match</b>; <b>Generate cover letter</b> (disabled until a match exists), which goes to the run page.</li>
+        <li><b>API:</b> <code>GET /api/jobs/{id}</code>, <code>POST /api/jobs/{id}/match</code>, <code>POST /api/jobs/{id}/run</code></li>
+        <li><b>States:</b> loading; error with retry; "No match yet. Upload your resume, then click Re-match."; action errors shown above the content.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Agent run — <code>/runs/[thread]</code></h3>
+      <p class="small muted"><code>app/runs/[thread]/page.tsx</code></p>
+      <ul>
+        <li><b>Shows:</b> a live timeline (a coloured dot per node, with a summary) with a "live" pill while streaming; a panel on the right that changes with the run status.</li>
+        <li><b>Can do:</b> approve; edit the letter → "Save my edit &amp; approve" (with "Undo edits"); send feedback ("N left"); "Retry from last checkpoint" after an error.</li>
+        <li><b>API:</b> <code>GET /api/runs/{id}</code>, <code>GET /api/runs/{id}/stream</code> (EventSource), <code>POST /decision</code>, <code>POST /retry</code></li>
+        <li><b>States:</b> "The agents are working..." while running; the approval panel when waiting; "Saved to your tracker" when done; "Something went wrong" with the error message and a retry button.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Applications — <code>/applications</code></h3>
+      <p class="small muted"><code>app/applications/page.tsx</code></p>
+      <ul>
+        <li><b>Shows:</b> 5 columns (Ready to apply, Applied, Interview, Rejected, Offer) with counts; cards with title (linked to the job), company, score, "updated" date, a status dropdown, and the cover letter inside a collapsible section with a <b>Copy</b> button.</li>
+        <li><b>Can do:</b> drag cards between columns (HTML5 drag and drop) or use the dropdown; copy the letter.</li>
+        <li><b>API:</b> <code>GET /api/applications</code>, <code>PATCH /api/applications/{id}</code></li>
+        <li><b>States:</b> loading; error with retry; "No applications yet"; on a failed move the card goes back and an error is shown (optimistic update with undo).</li>
+      </ul>
+    </div>
+  </div>
+  <p class="small muted">The API client (<code>lib/api.ts</code>) turns network failures into "Cannot reach the HireMate backend. Is <code>uvicorn app.main:app</code> running on port 8000?" and shows FastAPI's <code>detail</code> message for other errors.</p>
+</section>
+
+<!-- ============ 11. API ============ -->
+<section id="api">
+  <span class="sec-num">Section 11</span>
+  <h2>API reference</h2>
+  <p class="lead">Base URL <code>http://localhost:8000</code>. Interactive docs: <code>/docs</code>. Every request and response is a Pydantic model (<code>backend/app/api_models.py</code>), and the frontend mirrors them in <code>frontend/lib/types.ts</code>.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Method</th><th>Path</th><th>Request body</th><th>Response</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td><span class="method m-get">GET</span></td><td><code>/api/health</code></td><td>—</td><td><code>{"ok": true}</code></td><td>Checks the API can ping MongoDB</td></tr>
+      <tr><td><span class="method m-post">POST</span></td><td><code>/api/resume</code></td><td>multipart <code>file</code> (PDF)</td><td>200 <code>ProfileOut</code></td><td>Parse and save the profile (<code>resume_text</code> is never returned)</td></tr>
+      <tr><td><span class="method m-get">GET</span></td><td><code>/api/resume</code></td><td>—</td><td>200 <code>ProfileOut</code> / 404</td><td>Read the profile</td></tr>
+      <tr><td><span class="method m-put">PUT</span></td><td><code>/api/resume</code></td><td><code>Profile</code></td><td>200 <code>ProfileOut</code> / 404</td><td>Save your corrections</td></tr>
+      <tr><td><span class="method m-post">POST</span></td><td><code>/api/jobs</code></td><td><code>{"text": "..."}</code> <b>or</b> <code>{"url": "..."}</code> (exactly one)</td><td>201 <code>JobOut</code></td><td>Analyse, save, and auto-match if a profile exists</td></tr>
+      <tr><td><span class="method m-get">GET</span></td><td><code>/api/jobs</code></td><td>—</td><td><code>JobOut[]</code> (newest first, max 50)</td><td>List jobs with scores</td></tr>
+      <tr><td><span class="method m-get">GET</span></td><td><code>/api/jobs/{job_id}</code></td><td>—</td><td><code>JobOut</code> / 404</td><td>Job detail with match</td></tr>
+      <tr><td><span class="method m-post">POST</span></td><td><code>/api/jobs/{job_id}/match</code></td><td>—</td><td><code>JobOut</code> / 404</td><td>Recompute the match</td></tr>
+      <tr><td><span class="method m-post">POST</span></td><td><code>/api/jobs/{job_id}/run</code></td><td>—</td><td>202 <code>{"thread_id"}</code> / 404 / 400</td><td>Start the agent graph in the background</td></tr>
+      <tr><td><span class="method m-get">GET</span></td><td><code>/api/runs/{thread_id}/stream</code></td><td>—</td><td><code>text/event-stream</code></td><td>Live agent steps (SSE)</td></tr>
+      <tr><td><span class="method m-get">GET</span></td><td><code>/api/runs/{thread_id}</code></td><td>—</td><td><code>RunState</code> / 404</td><td>Status, match, letter, review, rewrite_count, feedback_left, application_id, error, events</td></tr>
+      <tr><td><span class="method m-post">POST</span></td><td><code>/api/runs/{thread_id}/decision</code></td><td><code>{"action": "approve" | "edit" | "feedback", "text"?: "..."}</code></td><td>202 / 409 not waiting / 422 no text or no feedback left</td><td>Your decision; resumes the graph</td></tr>
+      <tr><td><span class="method m-post">POST</span></td><td><code>/api/runs/{thread_id}/retry</code></td><td>—</td><td>202 / 409</td><td>Continue a failed run from its last checkpoint</td></tr>
+      <tr><td><span class="method m-get">GET</span></td><td><code>/api/applications</code></td><td>—</td><td><code>ApplicationOut[]</code></td><td>Tracked applications (newest update first)</td></tr>
+      <tr><td><span class="method m-patch">PATCH</span></td><td><code>/api/applications/{app_id}</code></td><td><code>{"status": "ready" | "applied" | "interview" | "rejected" | "offer"}</code></td><td><code>ApplicationOut</code> / 404 / 422</td><td>Move the card; adds an entry to <code>status_history</code></td></tr>
+      <tr><td><span class="method m-get">GET</span></td><td><code>/api/stats</code></td><td>—</td><td><code>Stats</code></td><td>Dashboard numbers (aggregation)</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small muted">Error mapping: <code>ResumeError</code> and <code>JobSourceError</code> → 400; <code>AllModelsFailed</code> and <code>DatabaseUnavailable</code> → 503; <code>ConfigError</code> → 500. The body is always <code>{"detail": "friendly message"}</code>, with no stack traces and no secrets.</p>
+
+  <h3>How the SSE live stream works</h3>
+  <ol>
+    <li><b>Producer:</b> <code>RunHub.launch()</code> adds a <code>started</code> event and runs the graph in a thread pool. <code>AgentRunner</code> turns each LangGraph update (<code>stream_mode="updates"</code>) into a simple event, for example <code>{"type":"node","node":"writer","summary":"draft v1 (243 words)"}</code>. Each event gets an <code>at</code> timestamp, is added to an in-memory list, and a small copy is pushed into <code>runs.events</code> in MongoDB.</li>
+    <li><b>Consumer:</b> <code>GET /stream</code> reads the list from index 0, sends new events every 0.25 s, and stops when the run is no longer running (or the browser disconnects). It ends with <code>{"type":"end"}</code>. The large <code>match</code> object is removed from SSE payloads.</li>
+    <li><b>After a server restart</b> the in-memory channel is gone, so the endpoint replays the saved timeline from MongoDB, then sends <code>{"type":"state","status":…}</code> and <code>end</code>.</li>
+    <li><b>Event types:</b> <code>started</code>, <code>node</code>, <code>waiting_for_human</code>, <code>done</code>, <code>error</code>, <code>state</code>, <code>end</code>. All use the default SSE type (<code>message</code>), and the kind is inside <code>data.type</code>.</li>
+    <li><b>Browser:</b> <code>new EventSource(url)</code>. In <code>onopen</code> it clears its list (because the server replays from the start). On <code>waiting_for_human</code>, <code>done</code> or <code>error</code> it fetches the full state. On <code>end</code> it calls <code>es.close()</code> so EventSource does not reconnect forever. After a decision, the page opens a new stream.</li>
+  </ol>
+  <p>What the wire looks like (<code>curl -N localhost:8000/api/runs/&lt;thread_id&gt;/stream</code>):</p>
+  <pre><code>data: {"type":"started","at":"2026-11-29T10:15:02.114+00:00"}
+
+data: {"type":"node","node":"supervisor","summary":"next: writer - Match ready; writing the letter.","at":"…"}
+
+data: {"type":"node","node":"writer","summary":"draft v1 (243 words)","at":"…"}
+
+data: {"type":"end"}</code></pre>
+</section>
+
+<!-- ============ 12. DATABASE ============ -->
+<section id="database">
+  <span class="sec-num">Section 12</span>
+  <h2>Database</h2>
+  <p class="lead">One MongoDB database (default name <code>hiremate</code>). All reads and writes from the API go through <code>backend/app/repository.py</code>, and the graph's writes go through <code>MongoStore</code> in <code>sync_store.py</code>. Agents never touch the database directly. All examples use fictional data.</p>
+
+  <div class="grid2">
+    <div class="card">
+      <h3><code>profiles</code></h3>
+      <p class="small">A single-user app: one document with <code>_id: "me"</code>, upserted on every save. Fields: <code>name, skills[], experience[{role, company, years, achievements[]}], education[{degree, institution, year}], projects[{name, description, technologies[], link}], resume_text, created_at, updated_at</code>.</p>
+      <pre><code>{
+  "_id": "me",
+  "name": "Sam Rivera",
+  "skills": ["Python", "FastAPI", "MongoDB", "Git", "SQL"],
+  "experience": [{
+    "role": "Backend Intern",
+    "company": "Northwind Analytics",
+    "years": "2024",
+    "achievements": [
+      "Built a FastAPI service used by 40 analysts",
+      "Packaged the service as a container image for deployment"]
+  }],
+  "education": [{"degree": "B.Tech in Computer Science",
+    "institution": "Example Institute of Technology", "year": "2025"}],
+  "projects": [{"name": "StudyBuddy",
+    "description": "Chatbot that answers questions from course notes",
+    "technologies": ["Python", "FastAPI", "MongoDB"], "link": null}],
+  "resume_text": "Sam Rivera … (full PDF text, never sent to the browser)",
+  "created_at": ISODate("2026-11-29T10:00:00Z"),
+  "updated_at": ISODate("2026-11-29T10:00:00Z")
+}</code></pre>
+    </div>
+    <div class="card">
+      <h3><code>jobs</code></h3>
+      <p class="small">One document per analysed job. The current match is embedded in the job (one job has one current match). Fields: <code>title, company, location, required_skills[], nice_to_have_skills[], experience_needed, source_url, sources[], raw_text, created_at, match, match_score, matched_at</code>.</p>
+      <pre><code>{
+  "_id": ObjectId("6650f0a1…"),
+  "title": "Junior AI Engineer",
+  "company": "Example Labs",
+  "location": "Kolkata, Hybrid",
+  "required_skills": ["Python", "LangGraph", "FastAPI", "MongoDB", "Git"],
+  "nice_to_have_skills": ["Docker", "React", "AWS"],
+  "experience_needed": "0-2 years",
+  "source_url": null, "sources": [],
+  "raw_text": "Junior AI Engineer - Example Labs …",
+  "created_at": ISODate("2026-11-29T10:05:00Z"),
+  "match": {
+    "score": 69,
+    "matched": [{"skill": "Python", "evidence": "…Skills: Python, FastAPI…",
+                 "how": "exact", "required": true}, …],
+    "missing_required": ["LangGraph"],
+    "missing_nice": ["React", "AWS"],
+    "tips": ["Learn the basics of LangGraph …", "…", "…"],
+    "formula": "100 x (2x4 + 1x1) / (2x5 + 1x3) = 69"
+  },
+  "match_score": 69,
+  "matched_at": ISODate("2026-11-29T10:05:04Z")
+}</code></pre>
+    </div>
+    <div class="card">
+      <h3><code>runs</code></h3>
+      <p class="small">One document per agent run. <code>_id</code> is the <code>thread_id</code> (a UUID). It holds the small timeline only, not the letters. <code>status</code> starts as <code>running</code> and becomes <code>waiting_for_human</code>, <code>done</code> or <code>error</code>.</p>
+      <pre><code>{
+  "_id": "3f0c6c1e-8a51-4a43-9a7c-2d6b1f0e9b77",
+  "job_id": "6650f0a1…",
+  "status": "waiting_for_human",
+  "events": [
+    {"type": "node", "node": "supervisor",
+     "summary": "next: writer - Match ready; writing the letter.",
+     "at": "2026-11-29T10:15:03+00:00"},
+    {"type": "node", "node": "writer",
+     "summary": "draft v1 (243 words)", "at": "…"},
+    {"type": "waiting_for_human", "at": "…"}
+  ],
+  "created_at": ISODate("…"), "updated_at": ISODate("…")
+}</code></pre>
+    </div>
+    <div class="card">
+      <h3><code>applications</code></h3>
+      <p class="small">Created by the Tracker node (upsert by <code>thread_id</code>). <code>status_history</code> is added on the first status change through <code>PATCH</code>.</p>
+      <pre><code>{
+  "_id": ObjectId("6650f1c2a9e4b1d3c8f0a123"),
+  "thread_id": "3f0c6c1e-8a51-4a43-9a7c-2d6b1f0e9b77",
+  "job_id": "6650f0a1…",
+  "title": "Junior AI Engineer",
+  "company": "Example Labs",
+  "location": "Kolkata, Hybrid",
+  "score": 69,
+  "cover_letter": "Dear Hiring Manager, …\nSam Rivera",
+  "edited_by_human": true,
+  "status": "applied",
+  "created_at": ISODate("2026-11-29T10:21:00Z"),
+  "updated_at": ISODate("2026-11-30T09:00:00Z"),
+  "status_history": [
+    {"status": "applied", "at": ISODate("2026-11-30T09:00:00Z")}
+  ]
+}</code></pre>
+    </div>
+  </div>
+
+  <h3>Indexes</h3>
+  <p>Created at startup by <code>ensure_indexes()</code> (<code>create_index</code> is idempotent, so it is safe to run every time):</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Collection</th><th>Index</th><th>Used for</th></tr></thead>
+    <tbody>
+      <tr><td><code>profiles</code></td><td><code>updated_at</code> descending</td><td>Recency (there is only one profile today)</td></tr>
+      <tr><td><code>jobs</code></td><td><code>created_at</code> descending</td><td>The newest-first job list</td></tr>
+      <tr><td><code>runs</code></td><td><code>job_id</code></td><td>Finding the runs for a job</td></tr>
+      <tr><td><code>applications</code></td><td><code>status</code></td><td>The board columns and the <code>$group</code> count</td></tr>
+      <tr><td><code>applications</code></td><td><code>job_id</code></td><td>Lookups by job</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Dashboard aggregations</h3>
+  <pre><code>db.applications.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }])
+db.jobs.aggregate([
+  { $match: { match_score: { $type: "number" } } },
+  { $group: { _id: null, avg: { $avg: "$match_score" } } }
+])</code></pre>
+
+  <h3>LangGraph checkpoints (<code>MongoDBSaver</code>)</h3>
+  <p><code>make_checkpointer()</code> creates <code>MongoDBSaver(client, db_name="hiremate")</code> and passes it to <code>build_graph(..., checkpointer=...)</code>. After <b>every node</b>, LangGraph writes a checkpoint (a full snapshot of <code>HireState</code> plus what runs next) under the run's <code>thread_id</code>:</p>
+  <ul>
+    <li><code>checkpoints</code>: one document per saved step of a thread;</li>
+    <li><code>checkpoint_writes</code>: pending writes linked to a checkpoint (including the interrupt).</li>
+  </ul>
+  <p>The library owns these two collections and their indexes; HireMate never writes to them itself. Because the state lives in MongoDB and not in memory, a run paused at <code>interrupt()</code> can be continued after a server restart, or from a different process (<code>python -m scripts.agent resume &lt;thread_id&gt;</code>): LangGraph loads the latest checkpoint for that <code>thread_id</code> and continues from it.</p>
+</section>
+
+<!-- ============ 13. HITL ============ -->
+<section id="hitl">
+  <span class="sec-num">Section 13</span>
+  <h2>Human-in-the-loop</h2>
+  <pre><code>def human_node(state):
+    # Everything before interrupt() re-runs when the graph resumes, so keep it side-effect free.
+    raw = interrupt({
+        "cover_letter": state.get("cover_letter"),
+        "review": state.get("review"),
+        "match_score": (state.get("match") or {}).get("score"),
+        "feedback_left": MAX_HUMAN_FEEDBACK - state.get("human_rounds", 0),
+    })
+    d = Decision.model_validate(raw if isinstance(raw, dict) else {"action": raw})
+    ...</code></pre>
+  <h3>1. Pausing</h3>
+  <p>When the supervisor routes to <code>human</code>, the node calls <code>interrupt(payload)</code>. LangGraph stops the graph, and the checkpointer saves the state for this <code>thread_id</code>. <code>graph.stream()</code> finishes, and the runner sees that a task has <code>interrupts</code>, so it sends <code>waiting_for_human</code>. Nothing is saved as an application yet.</p>
+  <h3>2. What you can do</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Action</th><th>Request</th><th>Effect in the graph</th><th>Next step</th></tr></thead>
+    <tbody>
+      <tr><td><b>Approve</b></td><td><code>{"action":"approve"}</code></td><td><code>approved = True</code></td><td>tracker → saved → END</td></tr>
+      <tr><td><b>Edit</b></td><td><code>{"action":"edit","text":"…"}</code></td><td>Your text becomes <code>cover_letter</code>, with <code>approved = True</code> and <code>edited_by_human = True</code></td><td>tracker (your edit is not reviewed again; you are the source of truth)</td></tr>
+      <tr><td><b>Feedback</b></td><td><code>{"action":"feedback","text":"…"}</code></td><td><code>feedback_pending = True</code>, <code>human_rounds + 1</code></td><td>writer → reviewer → (rewrites) → human again</td></tr>
+    </tbody>
+  </table></div>
+  <p>Guards: the API refuses <code>edit</code> or <code>feedback</code> without text (422), and refuses any decision when the run is not paused or is still running (409). The API also refuses feedback when none is left (422). Inside the graph, a refused decision (a 4th feedback round, or an empty edit) sets <code>needs_human</code>, so the supervisor sends the run straight back to you with "Feedback limit reached… Approve or edit the letter." It never goes back to the writer. The UI disables "Send feedback" when <code>feedback_left</code> is 0.</p>
+  <h3>3. Resuming</h3>
+  <p><code>AgentRunner.resume()</code> calls <code>graph.stream(Command(resume=decision), {"configurable": {"thread_id": …}})</code>. LangGraph loads the checkpoint, <b>runs <code>human_node</code> again from the start</b>, and this time <code>interrupt()</code> returns your decision instead of pausing. This is why the code before <code>interrupt()</code> must have no side effects. The decision then flows back to the supervisor like any other node update.</p>
+</section>
+
+<!-- ============ 14. SAFETY ============ -->
+<section id="safety">
+  <span class="sec-num">Section 14</span>
+  <h2>Safety and reliability</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>No invented claims</h3>
+      <ul>
+        <li><b>Resume:</b> <code>ground_profile()</code> deletes items that are not in the PDF text.</li>
+        <li><b>Job:</b> skills that are not in the posting are deleted.</li>
+        <li><b>Match:</b> evidence must be a real quote from the retrieved chunks; the score comes from code.</li>
+        <li><b>Tips:</b> <code>safe_tips()</code> drops any tip that names a missing skill without a learning word ("learn", "build", "course", "tutorial", "practice", "certif", "study").</li>
+        <li><b>Letter:</b> the Writer never sees the missing skills as facts. The Reviewer's code checks flag invented numbers, links and emails, and claims of missing skills. Approval needs the code checks <i>and</i> the LLM to pass.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>SSRF protection for URLs</h3>
+      <p class="small">SSRF means tricking a server into fetching internal addresses. <code>check_url()</code>:</p>
+      <ul>
+        <li>allows only <code>http</code>/<code>https</code> with a hostname;</li>
+        <li>refuses <code>linkedin.com</code>, <code>naukri.com</code>, <code>indeed.com</code>, <code>indeed.co.in</code> and their subdomains;</li>
+        <li>refuses <code>localhost</code> and any IP address that is not public (<code>ip.is_global</code> is false for 127.x, 10.x, 192.168.x, 169.254.x, …);</li>
+        <li><b>resolves the host name (DNS)</b> and refuses the URL if <i>any</i> address is not public, which also catches numeric tricks like <code>http://2130706433/</code> (= 127.0.0.1);</li>
+        <li>follows redirects <b>by hand, one hop at a time</b>, and runs every check on each hop <i>before</i> requesting it (max 5 hops);</li>
+        <li>caps the download at 2 MB with a 15 s timeout.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Model fallbacks</h3>
+      <ul>
+        <li>The chain is <code>openai/gpt-oss-120b → openai/gpt-oss-20b → qwen/qwen3.8-27b</code>, configurable with <code>GROQ_MODELS</code>.</li>
+        <li><code>max_retries=0</code> and a 60 s timeout, so a busy model is skipped quickly.</li>
+        <li>The next model is tried on 429, 5xx (including 503), connection or timeout errors, 400 (invalid tool or JSON output), 404 (model removed), <code>OutputParserException</code> and <code>ValidationError</code>.</li>
+        <li><code>with_structured_output</code> is applied to <i>each</i> model before chaining <code>with_fallbacks</code>.</li>
+        <li>An empty structured answer (<code>None</code>) and an empty letter count as failures.</li>
+        <li>A wrong API key (<code>AuthenticationError</code>) fails at once: "Groq rejected the API key…".</li>
+        <li>When every model fails, the user gets one friendly <code>AllModelsFailed</code> message. The Matcher, Reviewer and Supervisor fall back to their rule-based behaviour.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Limits &amp; loop guards</h3>
+      <ul>
+        <li>At most 1 <code>browser_search</code> tool call per job (<code>SearchBudget</code>).</li>
+        <li>At most 2 automatic rewrites and 3 feedback rounds. A 40-step loop guard hands the letter to you instead of looping.</li>
+        <li>No supervisor LLM call when only one step is allowed.</li>
+        <li>Input caps: PDF 5 MB; resume text 20k characters; job text 30k at the API and 15k to the LLM; URL 2,000 characters; decision text 10k.</li>
+        <li>One active run per thread; 4 worker threads in total.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Privacy</h3>
+      <ul>
+        <li>Your data stays in <b>your own</b> MongoDB. Docker binds it to <code>127.0.0.1</code> only.</li>
+        <li>The <code>Profile</code> schema has no email, phone or address fields, so contact details are never stored in the profile.</li>
+        <li>The Writer and the Reviewer LLM receive <code>profile_facts()</code> (structured facts), not the raw resume.</li>
+        <li><b>Sent to Groq:</b> the resume text (to parse it), the job text, and the retrieved resume chunks for semantic checks. Embeddings run locally.</li>
+        <li>Logs contain counts and ids only, never resume text, keys or the database URI.</li>
+        <li><code>resume_text</code> is excluded from API responses. <code>*.pdf</code> is git-ignored.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>CORS &amp; secrets</h3>
+      <ul>
+        <li>CORS allows only <code>http://localhost:3000</code> and <code>http://127.0.0.1:3000</code> (override with <code>FRONTEND_ORIGINS</code>), methods GET/POST/PUT/PATCH, and the header <code>Content-Type</code>.</li>
+        <li><code>GROQ_API_KEY</code> and <code>MONGODB_URI</code> live only in <code>backend/.env</code> (git-ignored). <code>.env.example</code> has no values.</li>
+        <li>The frontend <code>.env.local</code> holds only <code>NEXT_PUBLIC_API_URL</code>.</li>
+        <li><code>Settings</code> uses <code>repr=False</code> for secrets, so printing the settings does not leak them.</li>
+        <li>Database errors never include the URI, because it may contain a password.</li>
+        <li>CI runs with <b>no</b> API key.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 15. TESTING ============ -->
+<section id="testing">
+  <span class="sec-num">Section 15</span>
+  <h2>Testing</h2>
+  <p class="lead"><b>62 tests</b> (52 test functions; <code>test_blocked_urls</code> and <code>test_dns_to_private_address_is_blocked</code> run 6 cases each). A local run gives <code>62 passed in 1.04s</code>. No test calls Groq or downloads the embedding model.</p>
+  <h3>How fake models are used</h3>
+  <ul>
+    <li><b>Dependency injection:</b> every agent takes <code>models=</code>, <code>llm=</code> or <code>embedder=</code>; the graph takes a <code>Deps</code> object; the API takes a <code>Services</code> object.</li>
+    <li><code>FakeStructuredLLM</code> (<code>conftest.py</code>) has <code>with_structured_output()</code>, returns a fixed object <i>or raises a given exception</i> (for example a real <code>groq.RateLimitError</code> with a 429 response), and records every prompt.</li>
+    <li><code>Scripted</code> (<code>test_graph.py</code>) returns queued answers per schema (<code>Review</code>, <code>Route</code>, <code>MatchJudgement</code>), so a test can script "the reviewer rejects, the supervisor always wants a rewrite".</li>
+    <li><code>FakeEmbedder</code> (<code>fakes.py</code>): a 256-dimension bag-of-words vector. It is deterministic and instant.</li>
+    <li><code>make_pdf()</code> (<code>pdf_util.py</code>) builds a tiny text PDF in memory.</li>
+    <li>Graph tests use LangGraph's <code>InMemorySaver</code>. Repository and API tests use the throwaway databases <code>hiremate_test</code> and <code>hiremate_api_test</code>, which are dropped afterwards. They are <b>skipped</b> if MongoDB is not running.</li>
+  </ul>
+  <div class="table-wrap"><table>
+    <thead><tr><th>File</th><th>Tests</th><th>What it proves</th></tr></thead>
+    <tbody>
+      <tr><td><code>test_resume_parser.py</code></td><td>6</td><td>Grounded facts are kept; invented skills, companies, numbers and links are removed; case and spacing don't matter; empty text, non-PDFs and PDFs without text are rejected.</td></tr>
+      <tr><td><code>test_job_analyzer.py</code></td><td>24</td><td>Structured and grounded output; whole-word skill grounding ("Go" is not in "Google"); too-short text rejected; 6 blocked URLs (LinkedIn, Naukri, Indeed, localhost, 192.168.x, ftp); HTML-to-text drops scripts; citation cleaning; source URLs come from <code>executed_tools</code>; direct fetch first; search fallback respects the budget; host names that resolve to private addresses (6 cases) and numeric localhost aliases are blocked; a redirect to a private host is refused before it is requested; safe redirects are followed and loops are capped.</td></tr>
+      <tr><td><code>test_llm_fallback.py</code></td><td>5</td><td>Fallback on 429, 503 and malformed output; a friendly error when all models fail; a bad API key is not retried.</td></tr>
+      <tr><td><code>test_matcher.py</code></td><td>8</td><td>Chunk overlap; cosine; whole-word matching; the score formula; semantic verification rejects a fake quote ("Ran Kafka clusters at scale"); the LLM cannot set the score; empty jobs; <code>safe_tips</code>.</td></tr>
+      <tr><td><code>test_reviewer.py</code></td><td>2</td><td>Code checks catch an invented number, a link and a missing-skill claim ("eager to learn" is allowed); LLM approval is not enough if the code finds problems.</td></tr>
+      <tr><td><code>test_graph.py</code></td><td>11</td><td>The happy path pauses, then saves; the rewrite limit is enforced; the supervisor cannot skip to finish; feedback goes to the writer, then an edit saves; resuming a run that is not paused is refused; <code>allowed_steps</code> locks; an invented number in a rewrite is caught; an empty writer answer gives a friendly error; the longest legitimate run (all rewrites and feedback rounds) still reaches you and saves; a refused decision returns to you, not the writer; the step limit hands the letter to you.</td></tr>
+      <tr><td><code>test_repository.py</code></td><td>4</td><td>Profile upsert round trip; ObjectId → string; a bad id returns None; indexes are created.</td></tr>
+      <tr><td><code>test_api.py</code></td><td>2</td><td>The full HTTP flow (upload → job → run → SSE → decision → application → PATCH → stats), plus validation and error codes (422, 400, 404, 409).</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Run the tests</h3>
+  <div class="cmd"><pre><code>cd backend
+pytest -p no:anyio</code></pre></div>
+  <div class="out">Expected: <pre><code>................................................                         [100%]
+62 passed in 1.04s</code></pre></div>
+  <p class="small muted"><code>-p no:anyio</code> turns off the anyio pytest plugin, so it does not clash with pytest-asyncio (<code>asyncio_mode = auto</code> in <code>pytest.ini</code>). CI runs <code>pytest -v -p no:anyio</code> with <code>TEST_MONGODB_URI=mongodb://localhost:27017</code>. For the frontend: <code>npm run typecheck &amp;&amp; npm run build</code>.</p>
+</section>
+
+<!-- ============ 16. RUN ============ -->
+<section id="run">
+  <span class="sec-num">Section 16</span>
+  <h2>How to run</h2>
+  <h3>Prerequisites</h3>
+  <ul>
+    <li>Python 3.10+ (conda or venv), Node.js 20+, Docker</li>
+    <li>A free Groq API key from <code>console.groq.com</code></li>
+    <li>About 130 MB of disk for the embedding model (downloaded on the first match)</li>
+  </ul>
+
+  <h3>1. Start MongoDB (Docker, localhost only)</h3>
+  <div class="cmd"><pre><code>docker run -d --name hiremate-mongo -p 127.0.0.1:27017:27017 \
+  -v hiremate-mongo:/data/db mongodb/mongodb-community-server:latest</code></pre></div>
+  <div class="out">Expected: a container id. Later you only need <code>docker start hiremate-mongo</code>.</div>
+
+  <h3>2. Backend</h3>
+  <div class="cmd"><pre><code>cd backend
+conda activate test                 # or: python -m venv .venv &amp;&amp; source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env                # then put your GROQ_API_KEY in .env</code></pre></div>
+  <div class="cmd"><pre><code>python -m scripts.check_db</code></pre></div>
+  <div class="out">Expected: <pre><code>Connected to MongoDB &lt;version&gt;, database 'hiremate', indexes ready.
+Collections: [...]</code></pre></div>
+  <div class="cmd"><pre><code>pytest -p no:anyio</code></pre></div>
+  <div class="out">Expected: <code>62 passed</code></div>
+  <div class="cmd"><pre><code>uvicorn app.main:app --reload --port 8000</code></pre></div>
+  <div class="out">Expected: <code>Uvicorn running on http://127.0.0.1:8000</code> and a log line <code>Connected to MongoDB database 'hiremate'</code>. API docs: <code>http://localhost:8000/docs</code>.</div>
+
+  <h3>3. Frontend (new terminal)</h3>
+  <div class="cmd"><pre><code>cd frontend
+cp .env.local.example .env.local
+npm install
+npm run dev</code></pre></div>
+  <div class="out">Expected: Next.js starts and prints <code>Local: http://localhost:3000</code>. Open it in your browser.</div>
+
+  <h3>Command-line demos (no frontend needed)</h3>
+  <div class="cmd"><pre><code>cd backend
+python -m scripts.cli resume path/to/resume.pdf      # parse + save profile
+python -m scripts.cli job --file sample_jd.txt       # analyse + save job (prints job id)
+python -m scripts.cli match &lt;job_id&gt;                 # RAG match + Python score
+python -m scripts.agent start &lt;job_id&gt;               # full agent team; approve in terminal
+python -m scripts.agent resume &lt;thread_id&gt;           # continue after quitting / restarting</code></pre></div>
+  <div class="out">Expected: <code>Saved profile for: …</code> with counts; <code>Saved job &lt;id&gt;: …</code>; <code>Score: NN/100 (100 x (…) = NN)</code> with <code>[exact]</code>/<code>[semantic]</code> evidence; the agent steps, then a prompt <code>[a]pprove / [e]dit / [f]eedback / [q]uit (resume later)</code>.</div>
+
+  <h3>Quick API checks</h3>
+  <div class="cmd"><pre><code>curl localhost:8000/api/stats
+curl -X POST localhost:8000/api/jobs/&lt;id&gt;/run
+curl -N localhost:8000/api/runs/&lt;thread_id&gt;/stream
+curl -X POST localhost:8000/api/runs/&lt;thread_id&gt;/decision -H 'Content-Type: application/json' -d '{"action":"approve"}'</code></pre></div>
+</section>
+
+<!-- ============ 17. STRUCTURE ============ -->
+<section id="structure">
+  <span class="sec-num">Section 17</span>
+  <h2>Project structure</h2>
+<div class="tree"><span class="d">HireMate/</span>
+├── README.md                  <span class="c"># overview, diagrams, design decisions, how to run</span>
+├── <span class="d">.github/workflows/</span>ci.yml     <span class="c"># backend pytest (Mongo service) + frontend typecheck/build</span>
+├── <span class="d">docs/</span>
+│   ├── LEARNING.md            <span class="c"># phase-by-phase notes + interview questions</span>
+│   ├── DEMO_SCRIPT.md         <span class="c"># 2–3 minute demo video plan</span>
+│   └── project-overview.html  <span class="c"># this document</span>
+├── <span class="d">backend/</span>
+│   ├── requirements.txt       <span class="c"># Python dependencies</span>
+│   ├── .env.example           <span class="c"># template for secrets (no values)</span>
+│   ├── pytest.ini             <span class="c"># asyncio_mode = auto</span>
+│   ├── sample_jd.txt          <span class="c"># demo job description</span>
+│   ├── <span class="d">app/</span>
+│   │   ├── config.py          <span class="c"># reads backend/.env; Settings hides secrets</span>
+│   │   ├── llm.py             <span class="c"># Groq model factory + fallback chain + AllModelsFailed</span>
+│   │   ├── schemas.py         <span class="c"># Pydantic: Profile, Job, MatchResult, Review, Route, Decision</span>
+│   │   ├── api_models.py      <span class="c"># Pydantic API inputs/outputs (JobIn, RunState, Stats…)</span>
+│   │   ├── rag.py             <span class="c"># chunking, fastembed, cosine, whole-term match</span>
+│   │   ├── graph.py           <span class="c"># LangGraph StateGraph, HireState, Deps, interrupt()</span>
+│   │   ├── runner.py          <span class="c"># graph → simple events; start / resume / retry / status</span>
+│   │   ├── run_hub.py         <span class="c"># background thread pool + live event buffer for SSE</span>
+│   │   ├── wiring.py          <span class="c"># builds the real runner (Groq + fastembed + MongoDBSaver)</span>
+│   │   ├── main.py            <span class="c"># FastAPI app: lifespan, CORS, endpoints, SSE, error handlers</span>
+│   │   ├── db.py              <span class="c"># async MongoDB connect/close + ensure_indexes</span>
+│   │   ├── repository.py      <span class="c"># all async reads/writes + stats aggregation</span>
+│   │   ├── sync_store.py      <span class="c"># sync client, MongoDBSaver, MongoStore (graph writes)</span>
+│   │   ├── logging_setup.py   <span class="c"># one logger; counts only, never content</span>
+│   │   └── <span class="d">agents/</span>
+│   │       ├── resume_parser.py  <span class="c"># PDF → Profile + ground_profile()</span>
+│   │       ├── job_analyzer.py   <span class="c"># text/URL → Job; check_url, browser_search fallback</span>
+│   │       ├── matcher.py        <span class="c"># RAG match, compute_score, safe_tips</span>
+│   │       ├── writer.py         <span class="c"># cover letter with manual fallback loop</span>
+│   │       ├── reviewer.py       <span class="c"># code_checks + LLM fact-check</span>
+│   │       └── supervisor.py     <span class="c"># allowed_steps (locks) + decide()</span>
+│   ├── <span class="d">scripts/</span>
+│   │   ├── check_db.py        <span class="c"># connection + index check</span>
+│   │   ├── cli.py             <span class="c"># resume / job / match / show</span>
+│   │   └── agent.py           <span class="c"># run the agent team in the terminal (start/resume/status)</span>
+│   ├── <span class="d">tests/</span>                     <span class="c"># 62 tests; conftest.py, fakes.py, pdf_util.py</span>
+│   └── <span class="d">models/</span>                    <span class="c"># fastembed cache (git-ignored)</span>
+└── <span class="d">frontend/</span>
+    ├── package.json           <span class="c"># next 16, react 19, tailwind 4, typescript 5.9</span>
+    ├── .env.local.example     <span class="c"># NEXT_PUBLIC_API_URL only</span>
+    ├── <span class="d">app/</span>
+    │   ├── layout.tsx         <span class="c"># Nav + main + footer</span>
+    │   ├── globals.css        <span class="c"># Tailwind + brand colours</span>
+    │   ├── page.tsx           <span class="c"># Dashboard</span>
+    │   ├── resume/page.tsx    <span class="c"># upload + profile editor</span>
+    │   ├── jobs/page.tsx      <span class="c"># add job + job list</span>
+    │   ├── jobs/[id]/page.tsx <span class="c"># match detail + start run</span>
+    │   ├── runs/[thread]/page.tsx <span class="c"># live timeline + approval panel</span>
+    │   └── applications/page.tsx  <span class="c"># status board</span>
+    ├── <span class="d">components/</span>
+    │   ├── Nav.tsx            <span class="c"># top navigation</span>
+    │   └── ui.tsx             <span class="c"># Card, Button, Pill, ScoreBadge, Loading, ErrorBox, Empty…</span>
+    └── <span class="d">lib/</span>
+        ├── types.ts           <span class="c"># one TS type per API response</span>
+        ├── api.ts             <span class="c"># typed fetch client + ApiError</span>
+        └── useApi.ts          <span class="c"># loading / error / data hook</span></div>
+</section>
+
+<!-- ============ 18. PROBLEMS ============ -->
+<section id="problems">
+  <span class="sec-num">Section 18</span>
+  <h2>Problems found during development and how they were fixed</h2>
+  <p class="lead">The first three items and the SSE item are recorded in <code>docs/LEARNING.md</code> as problems seen in real runs. The others are fixes and guards you can see in the code and its comments.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Problem</th><th>What happened</th><th>Fix</th></tr></thead>
+    <tbody>
+      <tr><td><b>Tips claiming missing skills</b></td><td>In testing, the matcher's LLM suggested writing "Proficient with PostgreSQL" on the resume, although PostgreSQL was not in it.</td><td>A prompt rule ("NEVER tell the candidate to add or list a MISSING skill") <i>plus</i> the code lock <code>safe_tips()</code>, which drops tips that name a missing skill without a learning word. <code>_fallback_tips()</code> refills the list to exactly 3. Covered by <code>test_safe_tips_blocks_claiming_missing_skills</code>.</td></tr>
+      <tr><td><b>Empty letters</b></td><td>A model returned an empty letter without raising an error, so <code>.with_fallbacks</code> never moved to the next model.</td><td>The Writer uses a manual loop over the models and treats a letter under 100 characters as a failure. If all models fail: "All AI models are busy or returned empty letters." Covered by <code>test_writer_empty_answer_raises_friendly_error</code>.</td></tr>
+      <tr><td><b>Malformed structured answers</b></td><td>Models sometimes answer in the wrong shape (broken JSON or tool call, a missing field), or return nothing.</td><td><code>OutputParserException</code>, <code>ValidationError</code> and <code>BadRequestError</code> are fallback errors; a <code>None</code> result raises a friendly error. <code>with_structured_output</code> must be applied to each model <i>before</i> <code>with_fallbacks</code> (the code comments note that calling it on the fallback wrapper does not work). Covered by <code>test_malformed_output_falls_back</code>.</td></tr>
+      <tr><td><b>SSE event named "error"</b></td><td>A custom SSE event called <code>error</code> clashes with the browser's <code>EventSource.onerror</code> (connection errors), so agent errors and network errors were mixed up.</td><td>Every event uses the default type; the kind is in <code>data.type</code>. The client also resets its list on <code>onopen</code> (the server replays from the start) and closes on <code>end</code> to stop endless auto-reconnects.</td></tr>
+      <tr><td><b>SSRF and blocked sites</b></td><td>A "fetch this URL" feature could be pointed at <code>localhost</code>, the local network, or sites whose terms forbid scraping, including through a redirect.</td><td><code>check_url()</code> blocks non-http(s) schemes, LinkedIn, Naukri and Indeed, <code>localhost</code> and non-public IPs. A later review found two gaps: host names were not resolved, and redirects were followed automatically, so a private hop could be contacted before the final URL was checked. Now <code>check_resolved()</code> checks every DNS answer, and <code>fetch_job_text()</code> follows redirects by hand, checking each hop first. Covered by <code>test_blocked_urls</code>, the DNS and redirect tests, and an API test (400 for LinkedIn).</td></tr>
+      <tr><td><b>Reasoning text in letters</b></td><td>Some models include <code>&lt;think&gt;…&lt;/think&gt;</code> reasoning in their answer.</td><td><code>_clean()</code> in the Writer removes it.</td></tr>
+      <tr><td><b>Code re-running on resume</b></td><td>When a graph resumes, LangGraph runs the interrupted node again from the top.</td><td><code>human_node</code> does nothing with side effects before <code>interrupt()</code>; the Tracker is an upsert by <code>thread_id</code>, so it is idempotent.</td></tr>
+      <tr><td><b>Supervisor wasting quota or ending early</b></td><td>Asking an LLM at every step is slow and costly, and a model might choose "finish" too early.</td><td><code>allowed_steps()</code> decides in code; the LLM is asked only when there are 2 options, and forbidden choices are overridden. Covered by <code>test_supervisor_cannot_skip_to_finish</code>.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ============ 19. FUTURE ============ -->
+<section id="future">
+  <span class="sec-num">Section 19</span>
+  <h2>Limitations and future work</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>Current limitations</h3>
+      <ul>
+        <li><b>Single user, no login:</b> there is one profile (<code>_id: "me"</code>) and no authentication.</li>
+        <li><b>In-process runs:</b> agent runs use a thread pool inside the API process, and live SSE events are buffered in memory. After a restart, the timeline is replayed from MongoDB, but a run that was <i>in progress</i> must be retried.</li>
+        <li><b>One server only:</b> SSE reads the in-memory buffer, so several API instances would not share live events.</li>
+        <li><b>Text PDFs only:</b> scanned or image PDFs are rejected (there is no OCR).</li>
+        <li><b>DNS rebinding:</b> the SSRF check resolves the host, then httpx resolves it again to connect. A hostile DNS server could answer differently the second time. Closing this fully needs connecting to the checked IP directly.</li>
+        <li><b>Grounding is text matching:</b> it checks that words and numbers exist in the resume, not that a sentence is true in context. The LLM reviewer covers softer claims, and you approve the final letter.</li>
+        <li><b>Free-tier rate limits:</b> Groq may still be busy for all models. The user then sees a friendly error and can retry.</li>
+        <li><b>No screenshots yet:</b> the README links to <code>docs/screenshots/*.png</code>, which do not exist yet.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Not built yet / future work</h3>
+      <ul>
+        <li><b>Official job API</b> behind <code>load_job_from_url()</code>, for example Adzuna (planned; not implemented).</li>
+        <li><b>Deployment:</b> frontend on Vercel, backend on a container host, MongoDB Atlas with a strong password and an IP access list (planned; not implemented).</li>
+        <li><b>Authentication and multi-user profiles.</b></li>
+        <li><b>A task queue</b> (for example Celery or Arq) instead of the in-process thread pool.</li>
+        <li><b>Redis pub/sub</b> for SSE across several server instances.</li>
+        <li><b>Rate limiting</b> on the API.</li>
+        <li><b>Pin the checked IP</b> when connecting, to close the DNS-rebinding gap.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 20. INTERVIEW ============ -->
+<section id="interview">
+  <span class="sec-num">Section 20</span>
+  <h2>Interview questions</h2>
+  <p class="lead">Fifteen likely questions with short answers. Click to expand (all answers print when you save as PDF).</p>
+
+  <details class="qa"><summary>1. Describe HireMate in one minute.</summary><div class="a">It is a multi-agent job application assistant. You upload a resume and add a job. A Resume Parser and a Job Analyzer turn them into structured data. A Matcher uses RAG to find evidence for each skill and computes an explainable score. A Writer drafts a cover letter, and a Reviewer fact-checks it. A LangGraph supervisor coordinates them, then the graph pauses for my approval, and a Tracker saves the result. Stack: FastAPI, LangGraph, Groq, fastembed, MongoDB, Next.js. It never applies for you.</div></details>
+
+  <details class="qa"><summary>2. Why several agents instead of one big prompt?</summary><div class="a">Each agent has one small, testable job with its own prompt and its own code checks. That makes failures easy to find (was it the match, the letter or the review?), lets me use cheap rules where no AI is needed (exact matches, routing), and lets a separate reviewer check the writer's work instead of trusting it.</div></details>
+
+  <details class="qa"><summary>3. Why LangGraph?</summary><div class="a">It gives explicit nodes, edges and shared state, so I can control routing in code. It has built-in <code>interrupt()</code> for human approval, and checkpointers (here <code>MongoDBSaver</code>) that save state after every step, so a paused run can continue later, even after a restart.</div></details>
+
+  <details class="qa"><summary>4. What does "prompt is advice, code is the lock" mean? Give an example.</summary><div class="a">Prompts ask the model to follow rules, but a model can't guarantee it. So code enforces the important rules after every answer. Examples: <code>ground_profile()</code> deletes resume items that are not in the PDF; the Reviewer flags a number that is not in the resume even if the LLM approved the letter; the supervisor overrides a forbidden step.</div></details>
+
+  <details class="qa"><summary>5. How is the match score computed, and why not by the LLM?</summary><div class="a"><code>100 × (2·matched_required + 1·matched_nice) / (2·required + 1·nice)</code>, rounded. A formula over verified matches is reproducible, explainable (it is shown in the UI) and can't be talked up. The LLM only verifies "close" matches, and its quote must be real.</div></details>
+
+  <details class="qa"><summary>6. How does your RAG work?</summary><div class="a">First an exact whole-word check. If that fails, the resume is split into 40-word chunks with a 10-word overlap, and the skill and the chunks are embedded locally with <code>bge-small</code>. The chunks are ranked by cosine similarity, and the top 3 above 0.62 go to the LLM to verify. There is one embedding call for all chunks, one for all skills, and one LLM call for all candidates.</div></details>
+
+  <details class="qa"><summary>7. How do you stop the model from inventing evidence?</summary><div class="a">Retrieval limits what the model sees. Then code checks that the quoted evidence is at least 10 characters long and is a substring of the retrieved chunks. If not, the skill counts as missing. A test checks that a fake quote ("Ran Kafka clusters at scale") is rejected.</div></details>
+
+  <details class="qa"><summary>8. How does human-in-the-loop work, and how does it survive a restart?</summary><div class="a">The human node calls <code>interrupt(payload)</code>. The graph stops, and <code>MongoDBSaver</code> stores the state under the <code>thread_id</code>. Later, <code>graph.stream(Command(resume=decision), config)</code> reloads that checkpoint and runs the node again, and <code>interrupt()</code> returns the decision. Because the state is in MongoDB, a new process can resume it.</div></details>
+
+  <details class="qa"><summary>9. What happens when Groq rate-limits you?</summary><div class="a">There is a fallback chain of three models with <code>max_retries=0</code>, so a busy model is skipped at once. It also falls back on 5xx, network errors, malformed output and empty answers, but not on a bad API key. If all models fail, the user gets one friendly message, and the Matcher, Reviewer and Supervisor degrade to rule-based behaviour. A failed run can be retried from its last checkpoint.</div></details>
+
+  <details class="qa"><summary>10. How do you stream progress? Why SSE instead of WebSockets?</summary><div class="a">The graph's updates become small events in a buffer, and <code>GET /stream</code> sends them as Server-Sent Events. SSE is one-way over plain HTTP, the browser reconnects automatically, and decisions go through normal POSTs, so two-way WebSockets aren't needed.</div></details>
+
+  <details class="qa"><summary>11. How do you run a synchronous graph inside an async API?</summary><div class="a">Short blocking calls (LLM, embeddings) use <code>asyncio.to_thread</code>. Long graph runs go to a <code>ThreadPoolExecutor</code> in <code>RunHub</code>, with a separate sync MongoDB client for the checkpointer. The API returns 202 at once and the event loop stays free.</div></details>
+
+  <details class="qa"><summary>12. How do you test LLM code without calling the API?</summary><div class="a">Dependency injection. Agents take <code>models</code>/<code>embedder</code>, the graph takes <code>Deps</code>, and the API takes <code>Services</code>. Tests pass fakes that return scripted answers or raise real Groq errors, plus a bag-of-words embedder and <code>InMemorySaver</code>. The result is 48 fast, free, deterministic tests that run in CI with no key.</div></details>
+
+  <details class="qa"><summary>13. What security measures did you add?</summary><div class="a">SSRF protection (scheme check, DNS resolution with every address required to be public, each redirect hop checked before it is requested), blocked job sites, input size caps, CORS limited to the frontend origin, secrets only in <code>backend/.env</code>, friendly errors without stack traces or URIs, logs with counts only, and MongoDB bound to localhost.</div></details>
+
+  <details class="qa"><summary>14. Why MongoDB?</summary><div class="a">Profiles, jobs and match results are nested JSON-like documents that change shape as the project grows. They map 1:1 to Pydantic models with no ORM or migrations. The same database stores LangGraph checkpoints, and aggregation pipelines compute the dashboard numbers inside the database.</div></details>
+
+  <details class="qa"><summary>15. What would you change for production?</summary><div class="a">Authentication and multi-user profiles; a task queue instead of the in-process thread pool; Redis pub/sub for SSE across instances; MongoDB Atlas with an IP access list; rate limiting; IP pinning against DNS rebinding; and an official job API such as Adzuna.</div></details>
+</section>
+
+<!-- ============ 21. GLOSSARY ============ -->
+<section id="glossary">
+  <span class="sec-num">Section 21</span>
+  <h2>Glossary</h2>
+  <dl class="gloss">
+    <dt>Agent</dt><dd>A piece of software that uses an AI model to do one task, sometimes with tools. In HireMate: Resume Parser, Job Analyzer, Matcher, Writer, Reviewer, Supervisor.</dd>
+    <dt>LLM</dt><dd>Large Language Model: an AI model trained on a lot of text that can read and write language (here, models served by Groq).</dd>
+    <dt>RAG</dt><dd>Retrieval-Augmented Generation: first <i>retrieve</i> the relevant pieces of your own data (resume chunks), then let the model answer using only those pieces.</dd>
+    <dt>Embedding</dt><dd>A list of numbers that represents the meaning of a text. Texts with similar meanings get similar numbers.</dd>
+    <dt>Vector</dt><dd>A list of numbers, such as an embedding. You can measure how close two vectors are.</dd>
+    <dt>Cosine similarity</dt><dd>How closely two vectors point in the same direction: <code>a·b / (|a||b|)</code>. 1 means the same direction, 0 means unrelated. HireMate uses a threshold of 0.62.</dd>
+    <dt>LangGraph</dt><dd>A Python library for building AI workflows as graphs of steps with shared state, pauses and saved progress.</dd>
+    <dt>Node</dt><dd>One step in the graph (a Python function), for example <code>writer</code> or <code>reviewer</code>.</dd>
+    <dt>Edge</dt><dd>A connection between nodes. A <i>conditional edge</i> picks the next node based on the state (here, <code>state["next"]</code>).</dd>
+    <dt>State</dt><dd>The shared data that every node reads and updates (<code>HireState</code>: match, letter, review, counters…).</dd>
+    <dt>Checkpointer</dt><dd>The component that saves the state after every step (<code>MongoDBSaver</code>), so a run can pause, resume or be retried.</dd>
+    <dt>thread_id</dt><dd>The id of one run. Checkpoints, the <code>runs</code> document and the application are all linked by it.</dd>
+    <dt>Supervisor pattern</dt><dd>A design where one coordinator node decides which worker runs next, and every worker reports back to it.</dd>
+    <dt>Structured output</dt><dd>Asking the model to answer in a fixed shape (a Pydantic schema) instead of free text, so code can read and check it.</dd>
+    <dt>Human-in-the-loop</dt><dd>A person reviews and approves the AI's work before anything final happens.</dd>
+    <dt>SSE</dt><dd>Server-Sent Events: a simple way for a server to push a stream of messages to the browser over one HTTP connection.</dd>
+    <dt>SSRF</dt><dd>Server-Side Request Forgery: tricking a server into fetching an internal address (like <code>localhost</code> or <code>192.168.x.x</code>). <code>check_url()</code> prevents this.</dd>
+    <dt>Docker</dt><dd>A tool that runs software in isolated containers. Here it runs MongoDB locally with one command.</dd>
+    <dt>Fallback</dt><dd>A backup plan: if one model fails, try the next. If all fail, use a simpler rule or show a friendly error.</dd>
+  </dl>
+  <p class="small muted" style="margin-top:24px">Generated from the HireMate source code. All example people, companies and resume content are fictional.</p>
+</section>
+
+</main>
+</div>
+
+<script>
+(function(){
+  var root = document.documentElement;
+  // ----- theme: follow the system, allow an override that is remembered -----
+  var KEY = "hiremate-doc-theme";
+  function stored(){ try { return localStorage.getItem(KEY); } catch(e){ return null; } }
+  function save(v){ try { localStorage.setItem(KEY, v); } catch(e){} }
+  var s = stored();
+  if (s === "light" || s === "dark") root.setAttribute("data-theme", s);
+  function isDark(){
+    var t = root.getAttribute("data-theme");
+    if (t) return t === "dark";
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  }
+  var themeBtn = document.getElementById("themeBtn");
+  function label(){ themeBtn.textContent = isDark() ? "☀ Light" : "☾ Dark"; }
+  label();
+  themeBtn.addEventListener("click", function(){
+    var next = isDark() ? "light" : "dark";
+    root.setAttribute("data-theme", next); save(next); label();
+  });
+  if (window.matchMedia) {
+    var mq = window.matchMedia("(prefers-color-scheme: dark)");
+    if (mq.addEventListener) mq.addEventListener("change", label);
+  }
+
+  // ----- mobile menu -----
+  var toc = document.getElementById("toc"), menuBtn = document.getElementById("menuBtn");
+  menuBtn.addEventListener("click", function(){
+    var open = toc.classList.toggle("open");
+    menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  toc.addEventListener("click", function(e){
+    if (e.target.closest("a")) { toc.classList.remove("open"); menuBtn.setAttribute("aria-expanded","false"); }
+  });
+
+  // ----- copy buttons on every command block -----
+  function copyText(text, btn){
+    function ok(){ btn.textContent = "Copied"; btn.classList.add("done");
+      setTimeout(function(){ btn.textContent = "Copy"; btn.classList.remove("done"); }, 1500); }
+    function legacy(){
+      var ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); ok(); } catch(e){ btn.textContent = "Select & copy"; }
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(ok, legacy);
+    else legacy();
+  }
+  document.querySelectorAll(".cmd").forEach(function(box){
+    var b = document.createElement("button");
+    b.className = "copy"; b.type = "button"; b.textContent = "Copy"; b.setAttribute("aria-label", "Copy command");
+    b.addEventListener("click", function(){ copyText(box.querySelector("pre").innerText.replace(/\n$/, ""), b); });
+    box.appendChild(b);
+  });
+
+  // ----- highlight the current section in the sidebar -----
+  var links = {}; toc.querySelectorAll("a[href^='#']").forEach(function(a){ links[a.getAttribute("href").slice(1)] = a; });
+  if ("IntersectionObserver" in window) {
+    var current = null;
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if (en.isIntersecting) {
+          if (current) current.classList.remove("active");
+          current = links[en.target.id]; if (current) current.classList.add("active");
+        }
+      });
+    }, { rootMargin: "-20% 0px -70% 0px" });
+    document.querySelectorAll("main section[id]").forEach(function(sec){ io.observe(sec); });
+  }
+
+  // ----- open all Q&A before printing -----
+  window.addEventListener("beforeprint", function(){ document.querySelectorAll("details.qa").forEach(function(d){ d.setAttribute("open",""); }); });
+})();
+</script>
+</body>
+</html>
