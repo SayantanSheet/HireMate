@@ -15,4 +15,4 @@
 | 2:15–2:40 | /applications: drag a card to Applied | "Approved letters land in my tracker. I apply myself, then move the card. The dashboard counts come from MongoDB aggregation." |
 | 2:40–3:00 | README diagram or terminal running `pytest` | "Everything is tested with fake models: 62 tests, no API calls, running in GitHub Actions. Tech: FastAPI, LangGraph, Groq with model fallback, fastembed, MongoDB, Next.js and TypeScript." |
 
-**Screenshots for the README** (save to `docs/screenshots/`): `dashboard.png`, `job-match.png`, `agent-run.png`.
+**Screenshots for the README** are in `docs/screenshots/` (`<page>-<desktop|phone>-<light|dark>.png`), taken with the fictional demo candidate.

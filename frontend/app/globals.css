@@ -1,13 +1,206 @@
 @import "tailwindcss";
 
-@theme {
-  --color-brand-50: #eef6ff;
-  --color-brand-100: #d9eaff;
-  --color-brand-500: #2f6fed;
-  --color-brand-600: #2459c9;
-  --color-brand-700: #1d47a0;
+/* Dark mode follows a `.dark` class on <html> (set before paint from the saved choice
+   or the system setting; see app/layout.tsx and components/theme.tsx). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ------------------------------------------------------------------ */
+/* Design tokens. Every colour pair used for text meets WCAG AA (4.5:1) */
+/* in both themes; form-field borders and focus rings meet 3:1.        */
+/* ------------------------------------------------------------------ */
+:root {
+  color-scheme: light;
+
+  /* neutrals */
+  --bg: #f7f8fa;
+  --surface: #ffffff;
+  --surface-2: #f3f4f6;        /* subtle fills: table heads, quotes, chips */
+  --surface-3: #eceef2;        /* hover fills, skeletons */
+  --border: #e4e6eb;           /* decorative card / divider borders */
+  --border-input: #8a919e;     /* form fields: 3:1 against surface */
+  --fg: #0f1115;               /* primary text */
+  --fg-muted: #4b5262;         /* secondary text */
+  --fg-subtle: #667085;        /* captions, placeholders */
+
+  /* one accent: indigo */
+  --accent: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-fg: #ffffff;
+  --accent-soft: #eef2ff;
+  --accent-soft-fg: #3730a3;
+  --ring: #6366f1;
+
+  /* semantic */
+  --success: #15803d;  --success-soft: #dcfce7;  --success-soft-fg: #166534;
+  --warning: #b45309;  --warning-soft: #fef3c7;  --warning-soft-fg: #92400e;
+  --danger: #dc2626;   --danger-soft: #fee2e2;   --danger-soft-fg: #991b1b;
+  --danger-solid: #dc2626;  --danger-solid-hover: #b91c1c;
+  --info: #2563eb;     --info-soft: #dbeafe;     --info-soft-fg: #1e40af;
+
+  /* one colour per agent, used everywhere (timeline, badges, legends) */
+  --agent-supervisor: #64748b;
+  --agent-matcher: #7c3aed;
+  --agent-writer: #2563eb;
+  --agent-reviewer: #b45309;
+  --agent-human: #047857;
+  --agent-tracker: #0e7490;
+
+  /* elevation */
+  --shadow-xs: 0 1px 2px rgb(16 24 40 / 0.05);
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.06);
+  --shadow-pop: 0 10px 30px -8px rgb(16 24 40 / 0.18), 0 4px 10px -4px rgb(16 24 40 / 0.08);
 }
 
-body {
-  @apply bg-slate-50 text-slate-900 antialiased;
+.dark {
+  color-scheme: dark;
+
+  --bg: #0b0d12;
+  --surface: #12151c;
+  --surface-2: #181c25;
+  --surface-3: #1f2430;
+  --border: #262b36;
+  --border-input: #687083;
+  --fg: #e7e9ee;
+  --fg-muted: #a9b0bd;
+  --fg-subtle: #8b94a5;
+
+  --accent: #818cf8;
+  --accent-hover: #a5b4fc;
+  --accent-fg: #0b0d12;
+  --accent-soft: #1e2142;
+  --accent-soft-fg: #c7d2fe;
+  --ring: #818cf8;
+
+  --success: #4ade80;  --success-soft: #0f2a1c;  --success-soft-fg: #86efac;
+  --warning: #fbbf24;  --warning-soft: #2e2410;  --warning-soft-fg: #fcd34d;
+  --danger: #f87171;   --danger-soft: #3a1515;   --danger-soft-fg: #fca5a5;
+  --danger-solid: #dc2626;  --danger-solid-hover: #ef4444;
+  --info: #60a5fa;     --info-soft: #0f1f3a;     --info-soft-fg: #93c5fd;
+
+  --agent-supervisor: #94a3b8;
+  --agent-matcher: #a78bfa;
+  --agent-writer: #60a5fa;
+  --agent-reviewer: #fbbf24;
+  --agent-human: #34d399;
+  --agent-tracker: #22d3ee;
+
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35), 0 0 0 1px rgb(255 255 255 / 0.02);
+  --shadow-pop: 0 16px 40px -12px rgb(0 0 0 / 0.7), 0 4px 12px -4px rgb(0 0 0 / 0.5);
 }
+
+/* Expose the tokens to Tailwind: bg-surface, text-fg-muted, border-border, bg-agent-writer/10 ... */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-border: var(--border);
+  --color-border-input: var(--border-input);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-soft-fg: var(--accent-soft-fg);
+  --color-ring: var(--ring);
+
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-soft-fg: var(--success-soft-fg);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-soft-fg: var(--warning-soft-fg);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-soft-fg: var(--danger-soft-fg);
+  --color-danger-solid: var(--danger-solid);
+  --color-danger-solid-hover: var(--danger-solid-hover);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-info-soft-fg: var(--info-soft-fg);
+
+  --color-agent-supervisor: var(--agent-supervisor);
+  --color-agent-matcher: var(--agent-matcher);
+  --color-agent-writer: var(--agent-writer);
+  --color-agent-reviewer: var(--agent-reviewer);
+  --color-agent-human: var(--agent-human);
+  --color-agent-tracker: var(--agent-tracker);
+
+  /* legacy aliases (old pages use brand-*); removed when each page is redesigned */
+  --color-brand-50: var(--accent-soft);
+  --color-brand-100: var(--accent-soft);
+  --color-brand-500: var(--accent);
+  --color-brand-600: var(--accent);
+  --color-brand-700: var(--accent-soft-fg);
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --shadow-xs: var(--shadow-xs);
+  --shadow-card: var(--shadow-card);
+  --shadow-pop: var(--shadow-pop);
+
+  /* spacing: Tailwind's default 4px base (p-1 = 4px, p-4 = 16px).
+     radius: rounded-lg = 8px (controls), rounded-xl = 12px (cards). */
+}
+
+/* ---------- type scale ---------- */
+@utility text-title {         /* page title */
+  font-size: 1.5rem; line-height: 2rem; font-weight: 600; letter-spacing: -0.02em;
+}
+@utility text-section {       /* card / section title */
+  font-size: 0.9375rem; line-height: 1.375rem; font-weight: 600; letter-spacing: -0.01em;
+}
+@utility text-body {          /* default UI text */
+  font-size: 0.875rem; line-height: 1.375rem;
+}
+@utility text-caption {       /* labels, hints, timestamps */
+  font-size: 0.75rem; line-height: 1rem;
+}
+@utility text-overline {      /* small uppercase labels */
+  font-size: 0.6875rem; line-height: 1rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+}
+
+/* ---------- base ---------- */
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  ::selection { background: color-mix(in srgb, var(--accent) 25%, transparent); }
+  /* one clear, consistent keyboard focus ring everywhere */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  /* transitions: subtle and short */
+  button, a, input, textarea, select { transition-duration: 150ms; }
+}
+
+/* motion off for people who ask for it */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* native <dialog> (Modal / Drawer) */
+dialog.hm-dialog::backdrop { background: rgb(8 10 14 / 0.55); backdrop-filter: blur(2px); }
+dialog.hm-dialog[open] { animation: hm-pop 160ms ease-out; }
+dialog.hm-drawer[open] { animation: hm-slide 180ms ease-out; }
+@keyframes hm-pop { from { opacity: 0; transform: translateY(6px) scale(0.98); } }
+@keyframes hm-slide { from { opacity: 0.4; transform: translateX(24px); } }
+@keyframes hm-toast { from { opacity: 0; transform: translateY(8px); } }
+dialog.hm-drawer-left[open] { animation: hm-slide-left 180ms ease-out; }
+@keyframes hm-slide-left { from { opacity: 0.4; transform: translateX(-24px); } }

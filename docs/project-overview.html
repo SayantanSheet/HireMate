@@ -228,12 +228,23 @@ dl.gloss dt:last-of-type, dl.gloss dd:last-of-type{border-bottom:0}
   .toc,.topbar,.copy{display:none !important}
   .layout{display:block; max-width:none}
   main{padding:0}
-  section{break-inside:auto; page-break-inside:auto}
-  .card,.figure,.table-wrap,pre,.callout,details.qa{break-inside:avoid}
+  @page{margin:14mm 12mm}
+  section{break-inside:auto; page-break-inside:auto; padding:14px 0 18px}
+  /* small blocks stay whole; big cards and tables may split (no half-empty pages) */
+  .figure,pre,.callout,details.qa,.stat,.screen,tr{break-inside:avoid}
+  .card,.table-wrap{break-inside:auto}
+  h2,h3,h4,.sec-num,.card h3{break-after:avoid; page-break-after:avoid}
+  .table-wrap{overflow:visible}
+  thead{display:table-header-group}           /* repeat table headers on each page */
   details.qa .a{display:block !important}
   a{color:inherit; text-decoration:none}
-  body{font-size:11.5pt}
+  body{font-size:10.5pt}
   .hero{padding-top:0}
+  .hero h1{font-size:2.2rem}
+  .stats{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .grid2{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+  .grid3{grid-template-columns:repeat(3,minmax(0,1fr)) !important}
+  pre{font-size:11.5px}
 }
 </style>
 </head>
@@ -292,7 +303,7 @@ dl.gloss dt:last-of-type, dl.gloss dd:last-of-type{border-bottom:0}
   <div class="stats">
     <div class="stat"><b>8</b><span>agents and graph nodes</span></div>
     <div class="stat"><b>16</b><span>API endpoints</span></div>
-    <div class="stat"><b>6</b><span>frontend pages</span></div>
+    <div class="stat"><b>6</b><span>frontend pages, light + dark</span></div>
     <div class="stat"><b>62</b><span>automated tests, all with fake models</span></div>
     <div class="stat"><b>0</b><span>applications submitted for you</span></div>
   </div>
@@ -353,8 +364,8 @@ dl.gloss dt:last-of-type, dl.gloss dd:last-of-type{border-bottom:0}
       <tr><td><b>Human approval</b></td><td>The graph pauses with <code>interrupt()</code>. You can approve, edit the letter, or send feedback (up to 3 rounds).</td><td class="wrap"><code>human_node</code> in <code>graph.py</code>, <code>frontend/app/runs/[thread]/page.tsx</code></td></tr>
       <tr><td><b>Live timeline (SSE)</b></td><td>Every agent step is streamed to the browser as it happens, over Server-Sent Events.</td><td class="wrap"><code>backend/app/run_hub.py</code>, <code>GET /api/runs/{id}/stream</code>, run page</td></tr>
       <tr><td><b>Runs survive restarts &amp; retry</b></td><td>The MongoDB checkpointer saves the graph state after every step. A paused run can continue after a server restart, and a failed run can be retried from its last checkpoint.</td><td class="wrap"><code>make_checkpointer()</code> in <code>backend/app/sync_store.py</code>, <code>AgentRunner.retry</code> in <code>backend/app/runner.py</code></td></tr>
-      <tr><td><b>Applications board</b></td><td>Five columns (Ready to apply, Applied, Interview, Rejected, Offer). Drag and drop or a dropdown, with an optimistic update that is undone on error. Shows the letter, with a copy button.</td><td class="wrap"><code>frontend/app/applications/page.tsx</code>, <code>PATCH /api/applications/{id}</code>, <code>update_application_status()</code> in <code>repository.py</code></td></tr>
-      <tr><td><b>Dashboard</b></td><td>Profile name and skill count, number of jobs, average match score, and applications per status, all counted with MongoDB aggregation pipelines.</td><td class="wrap"><code>stats()</code> in <code>backend/app/repository.py</code>, <code>frontend/app/page.tsx</code></td></tr>
+      <tr><td><b>Applications board</b></td><td>Five columns (Ready to apply, Applied, Interview, Rejected, Offer). Drag and drop or a dropdown, with an optimistic update that is undone on error. The letter opens in a side drawer with a copy button.</td><td class="wrap"><code>frontend/app/applications/page.tsx</code>, <code>PATCH /api/applications/{id}</code>, <code>update_application_status()</code> in <code>repository.py</code></td></tr>
+      <tr><td><b>Dashboard</b></td><td>Profile name and skill count, number of jobs, average match score, and applications per status (a bar chart), all counted with MongoDB aggregation pipelines, plus recent activity and a "next step" guide for new users.</td><td class="wrap"><code>stats()</code> in <code>backend/app/repository.py</code>, <code>frontend/app/page.tsx</code></td></tr>
       <tr><td><b>Model fallback chain</b></td><td>On a 429, a 5xx, a network error or a malformed answer, the next Groq model is tried automatically. A wrong API key fails at once with a clear message.</td><td class="wrap"><code>backend/app/llm.py</code></td></tr>
       <tr><td><b>Command-line tools</b></td><td>Parse a resume, analyse or match a job, and run the full agent team with approval in the terminal, including resuming in a new process.</td><td class="wrap"><code>backend/scripts/cli.py</code>, <code>backend/scripts/agent.py</code>, <code>backend/scripts/check_db.py</code></td></tr>
       <tr><td><b>Continuous integration</b></td><td>GitHub Actions run pytest against a MongoDB service container (with no API key), plus the frontend typecheck and build.</td><td class="wrap"><code>.github/workflows/ci.yml</code></td></tr>
@@ -382,7 +393,8 @@ dl.gloss dt:last-of-type, dl.gloss dd:last-of-type{border-bottom:0}
       <tr><td><b>MongoDB</b> + <b>PyMongo</b> (≥ 4.13)</td><td><code>app/db.py</code>, <code>app/repository.py</code> (async), <code>app/sync_store.py</code> (sync)</td><td>Nested JSON-like documents map 1:1 to Pydantic models, with no ORM or migrations. The same database also stores checkpoints. Aggregation pipelines power the dashboard. PyMongo now ships an official async client (Motor is deprecated).</td></tr>
       <tr><td><b>Next.js 16</b> (App Router) + <b>React 19</b></td><td><code>frontend/app/*</code></td><td>File-based routing and a modern React. All pages are client components that call the API.</td></tr>
       <tr><td><b>TypeScript 5.9</b> (strict)</td><td><code>frontend/lib/types.ts</code>, <code>frontend/lib/api.ts</code></td><td>One types file mirrors the Pydantic models. <code>noUncheckedIndexedAccess</code> catches missing values.</td></tr>
-      <tr><td><b>Tailwind CSS 4</b></td><td>All styling (<code>frontend/components/ui.tsx</code>)</td><td>Fast to build with, and no component library is needed.</td></tr>
+      <tr><td><b>Tailwind CSS 4</b> + design tokens</td><td>All styling: CSS variables in <code>app/globals.css</code> (light and dark), components in <code>frontend/components/ui.tsx</code></td><td>Fast to build with, no component library needed; one set of tokens gives consistent colours, type and dark mode.</td></tr>
+      <tr><td><b>Geist</b> (via <code>next/font</code>) + <b>lucide-react</b></td><td>Fonts and icons across the frontend</td><td>A clean sans and mono font, self-hosted (no request to Google at build or run time); one consistent icon set.</td></tr>
       <tr><td><b>EventSource (SSE)</b></td><td><code>frontend/app/runs/[thread]/page.tsx</code></td><td>Built into the browser, reconnects automatically, and is one-way, which is all a progress stream needs.</td></tr>
       <tr><td><b>pytest</b> + pytest-asyncio</td><td><code>backend/tests/</code></td><td>Async tests for the repository and API layers.</td></tr>
       <tr><td><b>Docker</b></td><td>Local MongoDB (<code>mongodb/mongodb-community-server</code>) and the CI service (<code>mongo:8</code>)</td><td>A one-command database, bound to localhost only.</td></tr>
@@ -502,9 +514,9 @@ dl.gloss dt:last-of-type, dl.gloss dd:last-of-type{border-bottom:0}
         <dt>Job</dt><dd>Turns a job posting (text or URL) into a structured <code>Job</code>.</dd>
         <dt>Input</dt><dd>Pasted text (min 50, max 30,000 characters at the API; 15,000 are sent to the LLM), or an http(s) URL.</dd>
         <dt>Output</dt><dd><code>Job{title, company, location, required_skills[], nice_to_have_skills[], experience_needed, source_url, sources[]}</code></dd>
-        <dt>Tools</dt><dd>httpx download (15 s timeout, 2 MB cap) and an HTML-to-text parser. Groq <code>browser_search</code> is used as a fallback (<code>gpt-oss</code> models only).</dd>
+        <dt>Tools</dt><dd>httpx download (15 s timeout, 2 MB cap; redirects followed by hand, at most 5 hops) and an HTML-to-text parser. Groq <code>browser_search</code> is used as a fallback (<code>gpt-oss</code> models only).</dd>
         <dt>Prompt rules</dt><dd><ul><li>Use only what the posting says; use null or empty lists otherwise.</li><li>"Preferred / bonus / plus" means nice-to-have.</li><li>Short skill names copied from the posting.</li><li>Leave <code>source_url</code> and <code>sources</code> empty.</li></ul></dd>
-        <dt>Code locks</dt><dd>Blocked domains, an SSRF check, at most <b>1</b> search per job (<code>SearchBudget</code>), skills not in the posting removed, and provenance set by code.</dd>
+        <dt>Code locks</dt><dd>Blocked domains. An SSRF check on the URL text, on every DNS answer, and on every redirect hop <i>before</i> it is requested. At most <b>1</b> search per job (<code>SearchBudget</code>). Skills not in the posting are removed (whole-word match: "Go" does not count inside "Google"). Provenance is set by code.</dd>
       </dl>
     </div>
 
@@ -556,7 +568,7 @@ dl.gloss dt:last-of-type, dl.gloss dd:last-of-type{border-bottom:0}
         <dt>Output</dt><dd><code>Route{next, reason}</code>, plus a <code>steps</code> counter that grows by 1 each time.</dd>
         <dt>Tools</dt><dd><code>allowed_steps(state)</code> in code; a Groq structured call only when there are 2 allowed options.</dd>
         <dt>Prompt rules</dt><dd><ul><li>Pick the next step only from the ALLOWED list.</li><li>"writer" rewrites to fix problems; "human" shows the letter now (good when the problems left are minor).</li><li>Answer briefly.</li></ul></dd>
-        <dt>Code locks</dt><dd>If the model picks a step that is not allowed, code overrides it. If the LLM fails, the default rule is used. There is no LLM call when only one step is possible (this saves quota).</dd>
+        <dt>Code locks</dt><dd>If the model picks a step that is not allowed, code overrides it. If the LLM fails, the default rule is used. There is no LLM call when only one step is possible (this saves quota). After a refused human decision (<code>needs_human</code>), the only allowed step is <code>human</code>. A 40-step loop guard hands the letter to you instead of ending the run without saving.</dd>
       </dl>
     </div>
 
@@ -569,7 +581,7 @@ dl.gloss dt:last-of-type, dl.gloss dd:last-of-type{border-bottom:0}
         <dt>Output</dt><dd>approve → <code>approved=True</code>; edit → your text becomes the letter, with <code>approved=True</code> and <code>edited_by_human=True</code>; feedback → <code>feedback_pending=True</code> and <code>human_rounds+1</code>.</dd>
         <dt>Tools</dt><dd>LangGraph <code>interrupt()</code> + the MongoDB checkpointer.</dd>
         <dt>Prompt rules</dt><dd>No LLM here. You are the decision-maker.</dd>
-        <dt>Code locks</dt><dd>The decision is validated by Pydantic (<code>approve|edit|feedback</code>). At most <b>3</b> feedback rounds. Empty edits or feedback are refused. The node has no side effects before <code>interrupt()</code>, because that code runs again on resume.</dd>
+        <dt>Code locks</dt><dd>The decision is validated by Pydantic (<code>approve|edit|feedback</code>). At most <b>3</b> feedback rounds (0 once the step limit is reached), counted by one shared <code>feedback_left()</code> helper. An empty edit, empty feedback, or feedback with none left is refused and sets <code>needs_human</code>, so the run comes back to you, never to the writer. The node has no side effects before <code>interrupt()</code>, because that code runs again on resume.</dd>
       </dl>
     </div>
 
@@ -849,71 +861,95 @@ def compute_score(matched_required, total_required, matched_nice, total_nice) -&
 <section id="pages">
   <span class="sec-num">Section 10</span>
   <h2>Frontend pages</h2>
-  <p class="lead">All pages are client components (<code>"use client"</code>) under <code>frontend/app/</code>. They share the <code>Nav</code> bar (Dashboard, Resume, Jobs, Applications), the footer "HireMate only prepares material. It never applies for you.", and the UI kit in <code>components/ui.tsx</code> (<code>Card</code>, <code>Button</code>, <code>Spinner</code>, <code>Loading</code>, <code>ErrorBox</code>, <code>Empty</code>, <code>Pill</code>, <code>ScoreBadge</code>, <code>PageTitle</code>). Data loading uses the small <code>useApi()</code> hook (data, loading, error, reload).</p>
+  <p class="lead">All pages are client components (<code>"use client"</code>) under <code>frontend/app/</code>, built on one design system. Data loading uses the small <code>useApi()</code> hook (data, loading, error, reload) and the typed client in <code>lib/api.ts</code>. Screenshots of every page (desktop and phone, light and dark, fictional data) are in <a href="screenshots/">docs/screenshots/</a>.</p>
 
+  <h3>App shell and design system</h3>
+  <div class="grid2">
+    <div class="card">
+      <h4>App shell (<code>components/AppShell.tsx</code>)</h4>
+      <ul>
+        <li><b>Desktop:</b> a fixed left sidebar with the logo, the "HireMate" wordmark, nav items with icons (Dashboard, Resume, Jobs, Applications; agent runs highlight Jobs), the active page marked with <code>aria-current</code>, and the theme toggle at the bottom.</li>
+        <li><b>Phone:</b> a top bar with a menu button that opens the same nav as a slide-in drawer (native <code>&lt;dialog&gt;</code>: Esc closes it, focus stays inside). It closes after navigating.</li>
+        <li><b>Every page:</b> a top bar (<code>PageHeader</code>) with title, subtitle and the page's main action, sticky on desktop; a "Skip to content" link; and the footer note "HireMate only prepares material. It never applies for you."</li>
+        <li>Logo and favicon: <code>app/icon.svg</code>.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>Design tokens (<code>app/globals.css</code>)</h4>
+      <ul>
+        <li>CSS variables for a neutral base, one accent (indigo), and success, warning, danger and info, each with a soft version. Exposed to Tailwind 4 with <code>@theme inline</code> (<code>bg-surface</code>, <code>text-fg-muted</code>…).</li>
+        <li>One colour and icon per agent (<code>components/agents.tsx</code>), and one per application status (<code>components/status.tsx</code>), used everywhere.</li>
+        <li>A type scale (<code>text-title</code>, <code>text-section</code>, <code>text-body</code>, <code>text-caption</code>), Geist Sans and Geist Mono self-hosted with <code>next/font</code>, 4px spacing, 8–12px radius, soft shadows.</li>
+        <li><b>Light and dark mode:</b> follows the system, with a System / Light / Dark toggle saved in <code>localStorage</code> (<code>components/theme.tsx</code>). A small script sets the theme before the first paint. All text colour pairs pass WCAG AA in both themes.</li>
+        <li>Motion is 150–200ms and switches off under <code>prefers-reduced-motion</code>. There is one visible focus ring everywhere.</li>
+      </ul>
+    </div>
+  </div>
+  <p><b>Components</b> (<code>components/ui.tsx</code>): <code>Button</code> (primary, secondary, ghost, danger; sm, md, lg, icon; loading), <code>Card</code>, <code>Badge</code>, <code>ScoreBadge</code>, <code>ScoreRing</code> (circular score), <code>Input</code>, <code>Textarea</code>, <code>Field</code> (label + hint/error), <code>Tabs</code> (arrow keys, Home, End), <code>Skeleton</code>, <code>EmptyState</code> (icon, title, text, action), <code>ErrorBox</code> (with retry), toasts (<code>useToast</code>), <code>Tooltip</code> (hover and keyboard focus), and <code>Modal</code> with a drawer variant (native <code>&lt;dialog&gt;</code>). Every page uses skeleton loaders, friendly empty states, and toasts for success and errors.</p>
+
+  <h3>The six pages</h3>
   <div class="grid2">
     <div class="card">
       <h3>Dashboard — <code>/</code></h3>
-      <p class="small muted"><code>app/page.tsx</code></p>
+      <p class="small muted"><code>app/page.tsx</code> · main action: <b>Add a job</b> (or <b>Upload resume</b> for a new user)</p>
       <ul>
-        <li><b>Shows:</b> 4 stat tiles (Profile name + skill count, Jobs analysed, Avg. match score, Applications) and a bar for each status.</li>
-        <li><b>Can do:</b> click tiles to go to Resume, Jobs or Applications.</li>
-        <li><b>API:</b> <code>GET /api/stats</code></li>
-        <li><b>States:</b> spinner while loading; an error box with "Try again"; "Start by uploading your resume" when there is no profile; "No applications yet…" when there are 0 applications.</li>
+        <li><b>Shows:</b> 4 stat cards with icons (profile + skills, jobs analysed, average match score, applications); an "Applications by status" bar chart (one colour, values at the bar tips, a tooltip on hover or keyboard focus); "Recent activity" (latest analysed jobs and application changes, with score and time); a "Next step" card that guides a new user: upload resume → add a job → generate a letter.</li>
+        <li><b>API:</b> <code>GET /api/stats</code>; recent activity also reads <code>GET /api/jobs</code> and <code>GET /api/applications</code> (if they fail, the dashboard still works).</li>
+        <li><b>States:</b> skeleton cards; error box with "Try again"; a new user sees "No resume yet" and step 1 highlighted.</li>
       </ul>
     </div>
     <div class="card">
       <h3>Resume — <code>/resume</code></h3>
-      <p class="small muted"><code>app/resume/page.tsx</code></p>
+      <p class="small muted"><code>app/resume/page.tsx</code> · main action: <b>Upload new PDF</b></p>
       <ul>
-        <li><b>Shows:</b> a PDF drop zone ("max 5 MB") and the parsed profile editor (name, skills as comma-separated text, experience rows, education, projects with technology pills).</li>
-        <li><b>Can do:</b> upload or replace the resume; edit the name, skills and experience; "Save changes".</li>
+        <li><b>Shows:</b> a drag-and-drop upload area with an icon and the file rules (PDF, max 5 MB, text PDF); the profile as sections: Basics (name), Skills as removable chips (Enter or comma adds one), Experience as an editable timeline, Education, Projects as cards with technology badges.</li>
+        <li><b>Can do:</b> upload or replace the resume (drop or click); edit the name, skills and experience. A sticky "Save changes" bar appears only when there are unsaved edits (Save or Discard).</li>
         <li><b>API:</b> <code>GET /api/resume</code>, <code>POST /api/resume</code> (multipart), <code>PUT /api/resume</code></li>
-        <li><b>States:</b> "Reading your resume... (10-20 seconds)" while uploading; upload errors (not a PDF, scanned PDF, too large) shown in an error box; a 404 becomes the empty state "No resume yet"; "Saved." after saving.</li>
+        <li><b>States:</b> skeleton sections; "Reading your resume... (10-20 seconds)" in the upload area; upload errors in an error box and a toast; a 404 means "no resume yet", so only the large upload area is shown; "Profile saved" toast.</li>
       </ul>
     </div>
     <div class="card">
       <h3>Jobs — <code>/jobs</code></h3>
-      <p class="small muted"><code>app/jobs/page.tsx</code></p>
+      <p class="small muted"><code>app/jobs/page.tsx</code> · main action: <b>Add job</b> (jumps to the form)</p>
       <ul>
-        <li><b>Shows:</b> an "Add a job" card with <b>Paste text</b> / <b>Job URL</b> toggles; a grid of job cards (title, company · location, required skills, score badge).</li>
-        <li><b>Can do:</b> add a job (the button is enabled at ≥ 50 characters of text or ≥ 8 characters of URL); open a job.</li>
+        <li><b>Shows:</b> an "Add a job" card with <b>Paste text</b> / <b>Job URL</b> tabs; a list of jobs, each with a circular score indicator, title, company, location, date added and the top skills.</li>
+        <li><b>Can do:</b> add a job (enabled at ≥ 50 characters of text or ≥ 8 of URL); search by title, company, location or skill; filter by score (75+, 50–74, below 50, not scored); open a job.</li>
         <li><b>API:</b> <code>GET /api/jobs</code>, <code>POST /api/jobs</code></li>
-        <li><b>States:</b> "Analysing and matching..." on the button; errors such as "linkedin.com does not allow automated reading…"; "No jobs yet"; "not scored" badge when there is no match.</li>
+        <li><b>States:</b> list skeleton; "Analysing and matching..." on the button; errors such as "linkedin.com does not allow automated reading…" (inline + toast); "No jobs yet"; "No jobs match" with "Clear filters".</li>
       </ul>
     </div>
     <div class="card">
       <h3>Job detail — <code>/jobs/[id]</code></h3>
-      <p class="small muted"><code>app/jobs/[id]/page.tsx</code></p>
+      <p class="small muted"><code>app/jobs/[id]/page.tsx</code> · main actions: <b>Re-match</b>, <b>Generate cover letter</b></p>
       <ul>
-        <li><b>Shows:</b> the title and subtitle (company · location · experience); source links; a large score with its formula; matched skills with evidence quotes and exact/semantic/nice-to-have pills; missing skills (red = required, amber = nice); 3 tips.</li>
-        <li><b>Can do:</b> <b>Re-match</b>; <b>Generate cover letter</b> (disabled until a match exists), which goes to the run page.</li>
+        <li><b>Shows:</b> a header with a back link, title and company; a score card with the score ring, a fit label (strong / partial / weak), "N of M required skills found", and the formula in monospace; two columns: <b>Matched</b> (skill + exact/semantic badge + the evidence styled as a quote) and <b>Missing</b> (required vs nice-to-have); tips as numbered cards; source links.</li>
+        <li><b>Can do:</b> re-match; generate a cover letter (disabled until a match exists), which opens the run page.</li>
         <li><b>API:</b> <code>GET /api/jobs/{id}</code>, <code>POST /api/jobs/{id}/match</code>, <code>POST /api/jobs/{id}/run</code></li>
-        <li><b>States:</b> loading; error with retry; "No match yet. Upload your resume, then click Re-match."; action errors shown above the content.</li>
+        <li><b>States:</b> skeleton; error with retry; "No match yet" with a Re-match action; action errors inline + toast.</li>
       </ul>
     </div>
     <div class="card">
       <h3>Agent run — <code>/runs/[thread]</code></h3>
-      <p class="small muted"><code>app/runs/[thread]/page.tsx</code></p>
+      <p class="small muted"><code>app/runs/[thread]/page.tsx</code> · main action: <b>View job</b></p>
       <ul>
-        <li><b>Shows:</b> a live timeline (a coloured dot per node, with a summary) with a "live" pill while streaming; a panel on the right that changes with the run status.</li>
-        <li><b>Can do:</b> approve; edit the letter → "Save my edit &amp; approve" (with "Undo edits"); send feedback ("N left"); "Retry from last checkpoint" after an error.</li>
-        <li><b>API:</b> <code>GET /api/runs/{id}</code>, <code>GET /api/runs/{id}/stream</code> (EventSource), <code>POST /decision</code>, <code>POST /retry</code></li>
-        <li><b>States:</b> "The agents are working..." while running; the approval panel when waiting; "Saved to your tracker" when done; "Something went wrong" with the error message and a retry button.</li>
+        <li><b>Shows:</b> a status badge (Live, Waiting for you, Saved, Error, Not active); a vertical timeline where each step has its agent's colour and icon, a summary and a timestamp, and the current step is animated while the stream is live; the approval panel on the right (sticky on desktop, below the timeline on phone) with the letter, the reviewer status badge and any problems, a word count, and the feedback rounds left.</li>
+        <li><b>Can do:</b> approve; edit the letter directly → "Save my edit &amp; approve" (with "Undo edits"); send feedback to the writer; "Retry from last checkpoint" after an error or when the run is not active.</li>
+        <li><b>API:</b> <code>GET /api/runs/{id}</code>, <code>GET /api/runs/{id}/stream</code> (EventSource), <code>POST /decision</code>, <code>POST /retry</code>. The SSE logic is unchanged: reset on open, refresh on <code>waiting_for_human</code> / <code>done</code> / <code>error</code>, close on <code>end</code>.</li>
+        <li><b>States:</b> panel skeleton; letter skeleton while the agents work; "Saved to your tracker"; "Something went wrong" or "This run is not active" with retry; toasts for each decision.</li>
       </ul>
     </div>
     <div class="card">
       <h3>Applications — <code>/applications</code></h3>
-      <p class="small muted"><code>app/applications/page.tsx</code></p>
+      <p class="small muted"><code>app/applications/page.tsx</code> · main action: <b>Find jobs</b></p>
       <ul>
-        <li><b>Shows:</b> 5 columns (Ready to apply, Applied, Interview, Rejected, Offer) with counts; cards with title (linked to the job), company, score, "updated" date, a status dropdown, and the cover letter inside a collapsible section with a <b>Copy</b> button.</li>
-        <li><b>Can do:</b> drag cards between columns (HTML5 drag and drop) or use the dropdown; copy the letter.</li>
+        <li><b>Shows:</b> a kanban board with 5 columns (Ready to apply, Applied, Interview, Rejected, Offer), each with a colour accent and a count; cards with company, title, score, "edited" badge, date and a status menu. On narrow screens the board scrolls sideways inside itself, never the page.</li>
+        <li><b>Can do:</b> drag cards between columns (HTML5) or use the status menu; open the cover letter in a side drawer and copy it.</li>
         <li><b>API:</b> <code>GET /api/applications</code>, <code>PATCH /api/applications/{id}</code></li>
-        <li><b>States:</b> loading; error with retry; "No applications yet"; on a failed move the card goes back and an error is shown (optimistic update with undo).</li>
+        <li><b>States:</b> board skeleton; error with retry; "No applications yet" with a link to Jobs; "Drop a card here" in empty columns; an optimistic move that is undone on failure, with an error toast; "Moved to …" and "Cover letter copied" toasts.</li>
       </ul>
     </div>
   </div>
-  <p class="small muted">The API client (<code>lib/api.ts</code>) turns network failures into "Cannot reach the HireMate backend. Is <code>uvicorn app.main:app</code> running on port 8000?" and shows FastAPI's <code>detail</code> message for other errors.</p>
+  <p class="small muted">The API client (<code>lib/api.ts</code>) turns network failures into "Cannot reach the HireMate backend. Is <code>uvicorn app.main:app</code> running on port 8000?" and shows FastAPI's <code>detail</code> message for other errors. Every page was checked for horizontal scrolling from 360px to 1920px.</p>
 </section>
 
 <!-- ============ 11. API ============ -->
@@ -936,7 +972,7 @@ def compute_score(matched_required, total_required, matched_nice, total_nice) -&
       <tr><td><span class="method m-get">GET</span></td><td><code>/api/runs/{thread_id}/stream</code></td><td>—</td><td><code>text/event-stream</code></td><td>Live agent steps (SSE)</td></tr>
       <tr><td><span class="method m-get">GET</span></td><td><code>/api/runs/{thread_id}</code></td><td>—</td><td><code>RunState</code> / 404</td><td>Status, match, letter, review, rewrite_count, feedback_left, application_id, error, events</td></tr>
       <tr><td><span class="method m-post">POST</span></td><td><code>/api/runs/{thread_id}/decision</code></td><td><code>{"action": "approve" | "edit" | "feedback", "text"?: "..."}</code></td><td>202 / 409 not waiting / 422 no text or no feedback left</td><td>Your decision; resumes the graph</td></tr>
-      <tr><td><span class="method m-post">POST</span></td><td><code>/api/runs/{thread_id}/retry</code></td><td>—</td><td>202 / 409</td><td>Continue a failed run from its last checkpoint</td></tr>
+      <tr><td><span class="method m-post">POST</span></td><td><code>/api/runs/{thread_id}/retry</code></td><td>—</td><td>202 / 409 (not failed, or already ended)</td><td>Continue a failed run from its last checkpoint</td></tr>
       <tr><td><span class="method m-get">GET</span></td><td><code>/api/applications</code></td><td>—</td><td><code>ApplicationOut[]</code></td><td>Tracked applications (newest update first)</td></tr>
       <tr><td><span class="method m-patch">PATCH</span></td><td><code>/api/applications/{app_id}</code></td><td><code>{"status": "ready" | "applied" | "interview" | "rejected" | "offer"}</code></td><td><code>ApplicationOut</code> / 404 / 422</td><td>Move the card; adds an entry to <code>status_history</code></td></tr>
       <tr><td><span class="method m-get">GET</span></td><td><code>/api/stats</code></td><td>—</td><td><code>Stats</code></td><td>Dashboard numbers (aggregation)</td></tr>
@@ -1330,8 +1366,9 @@ curl -X POST localhost:8000/api/runs/&lt;thread_id&gt;/decision -H 'Content-Type
     ├── package.json           <span class="c"># next 16, react 19, tailwind 4, typescript 5.9</span>
     ├── .env.local.example     <span class="c"># NEXT_PUBLIC_API_URL only</span>
     ├── <span class="d">app/</span>
-    │   ├── layout.tsx         <span class="c"># Nav + main + footer</span>
-    │   ├── globals.css        <span class="c"># Tailwind + brand colours</span>
+    │   ├── layout.tsx         <span class="c"># fonts, theme script, toasts, AppShell</span>
+    │   ├── globals.css        <span class="c"># design tokens (light + dark), type scale</span>
+    │   ├── icon.svg           <span class="c"># logo + favicon</span>
     │   ├── page.tsx           <span class="c"># Dashboard</span>
     │   ├── resume/page.tsx    <span class="c"># upload + profile editor</span>
     │   ├── jobs/page.tsx      <span class="c"># add job + job list</span>
@@ -1339,8 +1376,11 @@ curl -X POST localhost:8000/api/runs/&lt;thread_id&gt;/decision -H 'Content-Type
     │   ├── runs/[thread]/page.tsx <span class="c"># live timeline + approval panel</span>
     │   └── applications/page.tsx  <span class="c"># status board</span>
     ├── <span class="d">components/</span>
-    │   ├── Nav.tsx            <span class="c"># top navigation</span>
-    │   └── ui.tsx             <span class="c"># Card, Button, Pill, ScoreBadge, Loading, ErrorBox, Empty…</span>
+    │   ├── AppShell.tsx       <span class="c"># sidebar (desktop), top bar + menu drawer (phone), footer</span>
+    │   ├── ui.tsx             <span class="c"># design-system components: Button, Card, Tabs, Modal, toasts…</span>
+    │   ├── agents.tsx         <span class="c"># one colour + icon per agent</span>
+    │   ├── status.tsx         <span class="c"># one label + colour per application status; date helpers</span>
+    │   └── theme.tsx          <span class="c"># System / Light / Dark toggle</span>
     └── <span class="d">lib/</span>
         ├── types.ts           <span class="c"># one TS type per API response</span>
         ├── api.ts             <span class="c"># typed fetch client + ApiError</span>
@@ -1351,7 +1391,7 @@ curl -X POST localhost:8000/api/runs/&lt;thread_id&gt;/decision -H 'Content-Type
 <section id="problems">
   <span class="sec-num">Section 18</span>
   <h2>Problems found during development and how they were fixed</h2>
-  <p class="lead">The first three items and the SSE item are recorded in <code>docs/LEARNING.md</code> as problems seen in real runs. The others are fixes and guards you can see in the code and its comments.</p>
+  <p class="lead">The first three items and the SSE item are recorded in <code>docs/LEARNING.md</code> as problems seen in real runs. The middle rows are fixes and guards you can see in the code and its comments. The rows marked <span class="pill">code review</span> (and the SSRF gaps) were found while writing this document and then fixed, each with a regression test.</p>
   <div class="table-wrap"><table>
     <thead><tr><th>Problem</th><th>What happened</th><th>Fix</th></tr></thead>
     <tbody>
@@ -1363,6 +1403,10 @@ curl -X POST localhost:8000/api/runs/&lt;thread_id&gt;/decision -H 'Content-Type
       <tr><td><b>Reasoning text in letters</b></td><td>Some models include <code>&lt;think&gt;…&lt;/think&gt;</code> reasoning in their answer.</td><td><code>_clean()</code> in the Writer removes it.</td></tr>
       <tr><td><b>Code re-running on resume</b></td><td>When a graph resumes, LangGraph runs the interrupted node again from the top.</td><td><code>human_node</code> does nothing with side effects before <code>interrupt()</code>; the Tracker is an upsert by <code>thread_id</code>, so it is idempotent.</td></tr>
       <tr><td><b>Supervisor wasting quota or ending early</b></td><td>Asking an LLM at every step is slow and costly, and a model might choose "finish" too early.</td><td><code>allowed_steps()</code> decides in code; the LLM is asked only when there are 2 options, and forbidden choices are overridden. Covered by <code>test_supervisor_cannot_skip_to_finish</code>.</td></tr>
+      <tr><td><b>Step limit stopped runs without saving</b> <span class="pill">code review</span></td><td>With <code>MAX_STEPS = 20</code>, a run that used all its automatic rewrites and then a second feedback round hit the limit. It ended without saving and without showing the letter, and the run page showed "working..." forever.</td><td>The longest legitimate run needs 31 steps, so <code>MAX_STEPS</code> is now 40. At the limit, the letter goes to you (approve or edit) instead of the run ending. A run that ends without saving is reported as an error, and the run page has a panel for inactive runs. Covered by <code>test_longest_legit_run_still_reaches_human_and_saves</code> and <code>test_step_limit_hands_letter_to_human</code>.</td></tr>
+      <tr><td><b>Refused decision went to the writer</b> <span class="pill">code review</span></td><td>An empty edit, or feedback with none left, only set a message. The supervisor could then send the letter to the writer (the review was rejected and rewrites were left) instead of back to you.</td><td>A new state flag, <code>needs_human</code>, makes <code>human</code> the only allowed step. The API also returns 422 when no feedback is left. Covered by <code>test_refused_decision_goes_back_to_human_not_writer</code>.</td></tr>
+      <tr><td><b>Feedback limit in two places</b> <span class="pill">code review</span></td><td>The run status used a hard-coded <code>3</code> instead of <code>MAX_HUMAN_FEEDBACK</code>.</td><td>The limit now lives in <code>supervisor.py</code>, and one helper, <code>feedback_left()</code>, is used by the graph, the status and the API.</td></tr>
+      <tr><td><b>Substring skill grounding</b> <span class="pill">code review</span></td><td>The Job Analyzer kept a skill if its text appeared anywhere in the posting, so "Go" passed inside "Google" and "Java" inside "JavaScript".</td><td>It now uses the same whole-word <code>contains_term()</code> as the Matcher. Covered by <code>test_skill_grounding_is_whole_word</code>.</td></tr>
     </tbody>
   </table></div>
 </section>
@@ -1376,7 +1420,7 @@ curl -X POST localhost:8000/api/runs/&lt;thread_id&gt;/decision -H 'Content-Type
       <h3>Current limitations</h3>
       <ul>
         <li><b>Single user, no login:</b> there is one profile (<code>_id: "me"</code>) and no authentication.</li>
-        <li><b>In-process runs:</b> agent runs use a thread pool inside the API process, and live SSE events are buffered in memory. After a restart, the timeline is replayed from MongoDB, but a run that was <i>in progress</i> must be retried.</li>
+        <li><b>In-process runs:</b> agent runs use a thread pool inside the API process, and live SSE events are buffered in memory. After a restart, the timeline is replayed from MongoDB, but a run that was <i>in progress</i> shows "This run is not active" and must be retried from its last checkpoint.</li>
         <li><b>One server only:</b> SSE reads the in-memory buffer, so several API instances would not share live events.</li>
         <li><b>Text PDFs only:</b> scanned or image PDFs are rejected (there is no OCR).</li>
         <li><b>DNS rebinding:</b> the SSRF check resolves the host, then httpx resolves it again to connect. A hostile DNS server could answer differently the second time. Closing this fully needs connecting to the checked IP directly.</li>

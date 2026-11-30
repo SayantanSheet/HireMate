@@ -12,11 +12,30 @@ HireMate is a team of AI agents that helps you apply for jobs **honestly**. Uplo
 
 > HireMate **never submits an application**. It only prepares material; you apply yourself.
 
-![Dashboard](docs/screenshots/dashboard.png)
-![Job match](docs/screenshots/job-match.png)
-![Agent run](docs/screenshots/agent-run.png)
+## Screenshots
 
-*(Take these screenshots with demo data, not your real resume. See [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).)*
+All screenshots use a **fictional** demo candidate (Sam Rivera) and made-up companies. Light and dark mode follow the system setting, with a toggle in the sidebar.
+
+| | Light | Dark |
+|---|---|---|
+| **Dashboard** | ![Dashboard, light](docs/screenshots/dashboard-desktop-light.png) | ![Dashboard, dark](docs/screenshots/dashboard-desktop-dark.png) |
+| **Job match** | ![Job detail, light](docs/screenshots/job-detail-desktop-light.png) | ![Job detail, dark](docs/screenshots/job-detail-desktop-dark.png) |
+| **Agent run** (approval) | ![Agent run, light](docs/screenshots/agent-run-desktop-light.png) | ![Agent run, dark](docs/screenshots/agent-run-desktop-dark.png) |
+| **Applications** board | ![Applications, light](docs/screenshots/applications-desktop-light.png) | ![Applications, dark](docs/screenshots/applications-desktop-dark.png) |
+
+<details>
+<summary>More: resume, jobs, the letter drawer, and phone screens</summary>
+
+| Resume | Jobs | Letter drawer |
+|---|---|---|
+| ![Resume](docs/screenshots/resume-desktop-light.png) | ![Jobs](docs/screenshots/jobs-desktop-light.png) | ![Letter drawer](docs/screenshots/applications-drawer-desktop-light.png) |
+
+| Dashboard (phone) | Job match (phone) | Agent run (phone) | Board (phone) |
+|---|---|---|---|
+| ![](docs/screenshots/dashboard-phone-light.png) | ![](docs/screenshots/job-detail-phone-dark.png) | ![](docs/screenshots/agent-run-phone-light.png) | ![](docs/screenshots/applications-phone-dark.png) |
+
+The redesign's starting point is kept in [`docs/screenshots/before/`](docs/screenshots/before/).
+</details>
 
 ---
 
@@ -89,7 +108,7 @@ stateDiagram-v2
 ## Tech stack
 
 **Backend:** Python 3.10, FastAPI, LangGraph, langchain-groq, fastembed + numpy, pypdf, PyMongo (async), MongoDB, pytest
-**Frontend:** Next.js 16 (App Router), React 19, TypeScript (strict), Tailwind CSS 4, EventSource (SSE)
+**Frontend:** Next.js 16 (App Router), React 19, TypeScript (strict), Tailwind CSS 4 with design tokens (light + dark), Geist font (self-hosted), lucide-react icons, EventSource (SSE)
 
 ## Run it locally
 
@@ -161,10 +180,11 @@ backend/
   scripts/         check_db, cli, agent
   tests/           62 tests with fake models
 frontend/
-  app/             pages (App Router)
+  app/             pages (App Router); globals.css = design tokens (light + dark)
+  components/      AppShell (sidebar), ui.tsx (design-system components), agents, status, theme
   lib/types.ts     one TypeScript type per API response
   lib/api.ts       typed API client
-docs/              LEARNING.md (phase-by-phase notes), DEMO_SCRIPT.md
+docs/              LEARNING.md (phase-by-phase notes), DEMO_SCRIPT.md, project-overview.html, screenshots/
 ```
 
 ## Possible next steps
