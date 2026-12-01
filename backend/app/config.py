@@ -60,6 +60,41 @@ def _require_remote_mongo_uri(uri: str) -> str:
     return uri
 
 
+MIN_JWT_SECRET_LEN = 32
+
+
+@dataclass(frozen=True)
+class AuthSettings:
+    """Login settings. Kept apart from Settings so auth (and its tests) never need a Groq key."""
+    jwt_secret: str = field(repr=False)
+    expire_minutes: int = 1440            # 24 hours
+    cookie_secure: bool = False           # True in production: cookie only sent over HTTPS
+
+    def __post_init__(self) -> None:
+        if len(self.jwt_secret) < MIN_JWT_SECRET_LEN:
+            raise ConfigError(
+                f"JWT_SECRET must be at least {MIN_JWT_SECRET_LEN} characters. Generate one with: "
+                "python -c \"import secrets; print(secrets.token_urlsafe(48))\""
+            )
+        if self.expire_minutes <= 0:
+            raise ConfigError("JWT_EXPIRE_MINUTES must be a positive number of minutes.")
+
+
+@lru_cache
+def get_auth_settings() -> AuthSettings:
+    load_dotenv(ENV_FILE)
+    raw_minutes = os.getenv("JWT_EXPIRE_MINUTES", "").strip() or "1440"
+    try:
+        minutes = int(raw_minutes)
+    except ValueError:
+        raise ConfigError("JWT_EXPIRE_MINUTES must be a whole number of minutes.") from None
+    return AuthSettings(
+        jwt_secret=_require("JWT_SECRET"),
+        expire_minutes=minutes,
+        cookie_secure=os.getenv("APP_ENV", "").strip().lower() == "production",
+    )
+
+
 @lru_cache  # read .env once, reuse everywhere
 def get_settings() -> Settings:
     load_dotenv(ENV_FILE)

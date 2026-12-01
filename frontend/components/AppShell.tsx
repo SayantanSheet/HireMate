@@ -1,11 +1,18 @@
 "use client";
 // App shell: left sidebar on desktop, top bar + slide-in nav on phones, footer note.
-import { Briefcase, FileText, LayoutDashboard, Menu, ShieldCheck, SquareKanban, X, type LucideIcon } from "lucide-react";
+// It is also the login gate: /login and /signup get a bare page; every other page is shown
+// only to a logged-in user (others are sent to /login?next=<where they wanted to go>).
+import {
+  Briefcase, FileText, LayoutDashboard, LogOut, Menu, ShieldCheck, SquareKanban, UserRound, X, type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ThemeToggle } from "@/components/theme";
-import { cx } from "@/components/ui";
+import { Button, cx, ErrorBox, Loading } from "@/components/ui";
+import { useAuth } from "@/lib/auth";
+
+const PUBLIC_PATHS = ["/login", "/signup"];
 
 const NAV: { href: string; label: string; Icon: LucideIcon; also?: string[] }[] = [
   { href: "/", label: "Dashboard", Icon: LayoutDashboard },
@@ -54,19 +61,58 @@ function NavList({ path }: { path: string }) {
   );
 }
 
+function UserMenu() {
+  const { user, logout } = useAuth();
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  if (!user) return null;
+
+  async function onLogout() {
+    setBusy(true);
+    try {
+      await logout();
+    } finally {
+      setBusy(false);
+      router.replace("/login");
+    }
+  }
+
+  return (
+    <div className="flex items-center gap-2 border-t border-border px-4 py-3">
+      <UserRound className="h-4 w-4 shrink-0 text-fg-subtle" aria-hidden />
+      <span className="min-w-0 flex-1 truncate text-caption text-fg-muted" title={user.email}>{user.email}</span>
+      <Button variant="ghost" size="sm" onClick={onLogout} loading={busy}>
+        {!busy && <LogOut aria-hidden />}Log out
+      </Button>
+    </div>
+  );
+}
+
 function SidebarFooter() {
   return (
-    <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-3">
-      <span className="text-caption text-fg-subtle">Theme</span>
-      <ThemeToggle />
+    <div>
+      <UserMenu />
+      <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-3">
+        <span className="text-caption text-fg-subtle">Theme</span>
+        <ThemeToggle />
+      </div>
     </div>
   );
 }
 
 export default function AppShell({ children }: { children: ReactNode }) {
   const path = usePathname();
+  const router = useRouter();
+  const { user, loading, error, refresh } = useAuth();
+  const isPublic = PUBLIC_PATHS.some((p) => path === p || path.startsWith(p + "/"));
   const [open, setOpen] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    if (isPublic || loading || user || error) return;
+    const here = window.location.pathname + window.location.search;
+    router.replace(here === "/" ? "/login" : `/login?next=${encodeURIComponent(here)}`);
+  }, [isPublic, loading, user, error, router]);
 
   useEffect(() => {
     const d = dialog.current;
@@ -75,6 +121,20 @@ export default function AppShell({ children }: { children: ReactNode }) {
     if (!open && d.open) d.close();
   }, [open]);
   useEffect(() => setOpen(false), [path]);   // close the phone menu after navigating
+
+  if (isPublic) {
+    return (
+      <main id="main" className="flex min-h-dvh items-center justify-center px-4 py-10">{children}</main>
+    );
+  }
+  if (!user) {   // checking the session, redirecting to /login, or the backend is down
+    return (
+      <main id="main" className="flex min-h-dvh items-center justify-center px-4">
+        {error ? <div className="w-full max-w-md"><ErrorBox message={error} onRetry={() => void refresh()} /></div>
+          : <div className="w-full max-w-md"><Loading text={loading ? "Checking your session..." : "Redirecting to login..."} /></div>}
+      </main>
+    );
+  }
 
   return (
     <div className="flex min-h-dvh flex-col lg:pl-64">
