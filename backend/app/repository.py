@@ -22,10 +22,12 @@ from pymongo import ReturnDocument
 from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import DuplicateKeyError
 
-from app.db import get_db
+from app.db import OAUTH_STATE_TTL_S, get_db
 from app.schemas import Job, MatchResult, Profile
 
-USER_COLLECTIONS = ("profiles", "jobs", "runs", "applications")   # everything owned by a user
+# everything owned by a user (all deleted with the account)
+USER_COLLECTIONS = ("profiles", "jobs", "runs", "applications", "gmail_connections", "oauth_states")
+
 CHECKPOINT_COLLECTIONS = ("checkpoints", "checkpoint_writes")      # LangGraph MongoDBSaver
 
 
@@ -166,6 +168,34 @@ class UserData:
             "applications_by_status": by_status,
             "average_match_score": round(avg[0]["avg"], 1) if avg else None,
         }
+
+    # ---------- Gmail connection (Phase C) ----------
+    # Only the ENCRYPTED refresh token is stored (app/gmail_oauth.py encrypts it). Access tokens
+    # are short-lived and never stored.
+
+    async def save_oauth_state(self, state_hash: str, code_verifier: str) -> None:
+        """One pending "Connect Gmail" attempt. We keep a hash of `state`, not the value itself."""
+        await self.db.oauth_states.insert_one({"_id": state_hash, "code_verifier": code_verifier,
+                                               "created_at": _now(), "user_id": self.user_id})
+
+    async def pop_oauth_state(self, state_hash: str) -> dict[str, Any] | None:
+        """Single use: found AND deleted in one step. Must belong to this user and be recent."""
+        since = datetime.fromtimestamp(_now().timestamp() - OAUTH_STATE_TTL_S, tz=timezone.utc)
+        return await self.db.oauth_states.find_one_and_delete(self._q(_id=state_hash, created_at={"$gte": since}))
+
+    async def save_gmail_connection(self, email: str, refresh_token_enc: str, scope: str) -> None:
+        now = _now()
+        await self.db.gmail_connections.update_one(
+            self._q(),
+            {"$set": {"email": email, "refresh_token_enc": refresh_token_enc, "scope": scope, "connected_at": now}},
+            upsert=True,
+        )
+
+    async def get_gmail_connection(self) -> dict[str, Any] | None:
+        return await self.db.gmail_connections.find_one(self._q())
+
+    async def delete_gmail_connection(self) -> bool:
+        return (await self.db.gmail_connections.delete_one(self._q())).deleted_count == 1
 
     # ---------- delete everything ----------
 

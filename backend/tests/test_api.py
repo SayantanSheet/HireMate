@@ -46,7 +46,7 @@ async def app():
         persist_event=lambda t, e, s: sync[DB].runs.update_one(
             {"_id": t}, {"$push": {"events": e}, **({"$set": {"status": s}} if s else {})}),
     )
-    application = create_app(services, URI, DB, auth_settings=TEST_AUTH)
+    application = create_app(services, URI, DB, auth_settings=TEST_AUTH, gmail_settings=None)
     application.state.test_db = sync[DB]
     async with application.router.lifespan_context(application):
         yield application

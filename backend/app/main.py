@@ -26,12 +26,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 
-from app import auth, db
+from app import auth, db, gmail_oauth
 from app.agents import job_analyzer, matcher, resume_parser
 from app.api_models import (
     ApplicationOut, DecisionIn, JobIn, JobOut, ProfileOut, RunStarted, RunState, Stats, StatusPatch,
 )
-from app.config import AuthSettings, ConfigError, get_auth_settings
+from app.config import AuthSettings, ConfigError, GmailSettings, get_auth_settings, get_gmail_settings
 from app.llm import AllModelsFailed
 from app.logging_setup import get_logger
 from app.run_hub import RunHub
@@ -67,6 +67,7 @@ class Services:
     match: Callable = matcher.match_profile_to_job
     runner_factory: Callable[[], AgentRunner] = _real_runner
     persist_event: Callable = _persist_event
+    google_client_factory: Callable[[GmailSettings], Any] = gmail_oauth.GoogleOAuthClient
     _runner: AgentRunner | None = field(default=None, repr=False)
 
     @property
@@ -76,12 +77,14 @@ class Services:
         return self._runner
 
 
+FROM_ENV: Any = object()   # create_app(gmail_settings=FROM_ENV): read backend/.env at startup
 CSRF_HEADER = "X-HireMate-CSRF"
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 
 
 def create_app(services: Services | None = None, mongo_uri: str | None = None, db_name: str | None = None,
-               auth_settings: AuthSettings | None = None) -> FastAPI:
+               auth_settings: AuthSettings | None = None,
+               gmail_settings: GmailSettings | None = FROM_ENV) -> FastAPI:
     services = services or Services()
     hub = RunHub(persist=lambda t, e, s: services.persist_event(t, e, s))
 
@@ -89,6 +92,10 @@ def create_app(services: Services | None = None, mongo_uri: str | None = None, d
     async def lifespan(app: FastAPI):
         if app.state.auth_settings is None:
             app.state.auth_settings = get_auth_settings()   # fail at startup if JWT_SECRET is missing
+        if app.state.gmail_settings is FROM_ENV:
+            app.state.gmail_settings = get_gmail_settings()  # None = Gmail feature off
+        gs = app.state.gmail_settings
+        app.state.google_client = services.google_client_factory(gs) if gs is not None else None
         await db.connect(mongo_uri, db_name)   # raises DatabaseUnavailable with a clear message
         await db.ensure_indexes()
         yield
@@ -97,6 +104,7 @@ def create_app(services: Services | None = None, mongo_uri: str | None = None, d
 
     app = FastAPI(title="HireMate API", version="1.0", lifespan=lifespan)
     app.state.hub, app.state.services, app.state.auth_settings = hub, services, auth_settings
+    app.state.gmail_settings, app.state.google_client = gmail_settings, None
 
     app.add_middleware(CsrfHeaderMiddleware)
     # added last = runs first, so preflight (OPTIONS) and CORS headers are handled before the CSRF check
@@ -317,7 +325,7 @@ def create_app(services: Services | None = None, mongo_uri: str | None = None, d
 
     # ---------- account ----------
     @protected.delete("/api/account", status_code=204)
-    async def delete_account(body: auth.PasswordConfirm, response: Response,
+    async def delete_account(body: auth.PasswordConfirm, request: Request, response: Response,
                              user: dict = Depends(auth.current_user),
                              repo: UserData = Depends(auth.user_data)):
         """Delete my account and ALL my data. Needs the password again (a stolen open
@@ -327,6 +335,7 @@ def create_app(services: Services | None = None, mongo_uri: str | None = None, d
             raise HTTPException(403, "Wrong password.")
         if any(hub.is_running(t) for t in await repo.run_ids()):
             raise HTTPException(409, "An agent run is still working. Wait for it to finish, then try again.")
+        await gmail_oauth.revoke_and_forget(request, repo)   # give Gmail access back to Google too
         await repo.delete_all()
         await delete_user(user)
         auth.clear_session_cookie(response, app.state.auth_settings)
@@ -334,6 +343,7 @@ def create_app(services: Services | None = None, mongo_uri: str | None = None, d
         return None
 
     app.include_router(auth.router)
+    app.include_router(gmail_oauth.router)   # its endpoints use auth.user_data / check the login themselves
     app.include_router(protected)
     return app
 

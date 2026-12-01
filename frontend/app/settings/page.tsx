@@ -2,6 +2,7 @@
 import { Trash2, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import GmailCard from "@/components/GmailCard";
 import { shortDate } from "@/components/status";
 import { Button, Card, ErrorBox, Field, Input, Modal, PageBody, PageHeader, useToast } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -51,6 +52,8 @@ export default function SettingsPage() {
             </div>
           </div>
         </Card>
+
+        <GmailCard />
 
         <Card title="Delete my account"
           description="Removes your account and ALL your data: resume profile, jobs, agent runs (and their saved progress) and applications. This cannot be undone.">

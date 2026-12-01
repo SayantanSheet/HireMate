@@ -15,6 +15,7 @@ from app.logging_setup import get_logger
 log = get_logger(__name__)
 
 LOGIN_FAILURE_WINDOW_S = 15 * 60   # failed logins are counted over the last 15 minutes
+OAUTH_STATE_TTL_S = 10 * 60        # a "Connect Gmail" attempt must finish within 10 minutes
 
 _client: AsyncMongoClient | None = None
 _db: AsyncDatabase | None = None
@@ -84,6 +85,10 @@ async def ensure_indexes(db: AsyncDatabase | None = None) -> None:
     await db.applications.create_index([("user_id", ASCENDING), ("status", ASCENDING)])
     await db.applications.create_index([("user_id", ASCENDING), ("job_id", ASCENDING)])
     await db.applications.create_index([("thread_id", ASCENDING)])   # tracker upsert (one app per run)
+    # Gmail: one connection per user; unfinished "Connect Gmail" attempts expire by themselves
+    await db.gmail_connections.create_index([("user_id", ASCENDING)], unique=True)
+    await db.oauth_states.create_index([("user_id", ASCENDING), ("created_at", DESCENDING)])
+    await db.oauth_states.create_index([("created_at", ASCENDING)], expireAfterSeconds=OAUTH_STATE_TTL_S)
     # auth: one account per email; failed logins disappear by themselves after the window
     await db.users.create_index([("email", ASCENDING)], unique=True)
     await db.login_failures.create_index([("email", ASCENDING), ("ip", ASCENDING), ("at", DESCENDING)])

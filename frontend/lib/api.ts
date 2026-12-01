@@ -5,8 +5,8 @@
 // `credentials: "include"` makes the browser send that cookie to the API, and every
 // state-changing request carries the CSRF header the backend requires.
 import type {
-  ApplicationOut, AppStatus, Credentials, DecisionIn, JobIn, JobOut, Profile, ProfileOut, RunStarted, RunState,
-  Stats, UserOut,
+  ApplicationOut, AppStatus, Credentials, DecisionIn, DisconnectOut, GmailStatus, JobIn, JobOut, Profile,
+  ProfileOut, RunStarted, RunState, Stats, UserOut,
 } from "./types";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -73,6 +73,10 @@ export const api = {
   logout: () => request<void>("/api/auth/logout", { method: "POST" }),
   me: () => request<UserOut>("/api/auth/me"),
   deleteAccount: (password: string) => request<void>("/api/account", json("DELETE", { password })),
+
+  gmailStatus: () => request<GmailStatus>("/api/gmail/status"),
+  gmailConnect: () => request<{ auth_url: string }>("/api/gmail/connect", { method: "POST" }),
+  gmailDisconnect: () => request<DisconnectOut>("/api/gmail/disconnect", { method: "POST" }),
 
   stats: () => request<Stats>("/api/stats"),
 

@@ -26,7 +26,7 @@ async def app():
     except Exception:
         pytest.skip(SKIP_MSG + " (could not connect)")
     sync.drop_database(DB)
-    application = create_app(Services(), URI, DB, auth_settings=TEST_AUTH)
+    application = create_app(Services(), URI, DB, auth_settings=TEST_AUTH, gmail_settings=None)
     application.state.test_db = sync[DB]
     async with application.router.lifespan_context(application):
         yield application
