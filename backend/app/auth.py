@@ -91,7 +91,7 @@ def _set_session_cookie(response: Response, token: str, settings: AuthSettings) 
     )
 
 
-def _clear_session_cookie(response: Response, settings: AuthSettings) -> None:
+def clear_session_cookie(response: Response, settings: AuthSettings) -> None:
     response.delete_cookie(COOKIE_NAME, httponly=True, samesite="lax",
                            secure=settings.cookie_secure, path="/")
 
@@ -112,6 +112,11 @@ async def current_user(request: Request) -> dict[str, Any]:
     return user
 
 
+async def user_data(user: dict = Depends(current_user)) -> repository.UserData:
+    """The ONLY way endpoints reach profiles/jobs/runs/applications: already scoped to this user."""
+    return repository.UserData(user["_id"])
+
+
 # ---------------- API ----------------
 
 class Credentials(BaseModel):
@@ -122,6 +127,10 @@ class Credentials(BaseModel):
 class LoginIn(BaseModel):
     """Login does not repeat the sign-up rules: a wrong-looking password is just a wrong password."""
     email: EmailStr
+    password: str = Field(min_length=1, max_length=MAX_PASSWORD_LEN)
+
+
+class PasswordConfirm(BaseModel):
     password: str = Field(min_length=1, max_length=MAX_PASSWORD_LEN)
 
 
@@ -192,7 +201,7 @@ async def logout(request: Request, response: Response):
         user = await repository.get_user(claims["sub"])
         if user and user.get("token_version", 0) == claims["tv"]:
             await repository.bump_token_version(claims["sub"])
-    _clear_session_cookie(response, settings)
+    clear_session_cookie(response, settings)
     response.status_code = 204
     return None
 

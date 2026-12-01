@@ -61,14 +61,29 @@ async def close() -> None:
     _client, _db = None, None
 
 
+# Single-user indexes from before Phase B. scripts/migrate_to_multiuser.py drops them.
+OBSOLETE_INDEXES = {
+    "profiles": ["updated_at_-1"],
+    "jobs": ["created_at_-1"],
+    "runs": ["job_id_1"],
+    "applications": ["status_1", "job_id_1"],
+}
+
+
 async def ensure_indexes(db: AsyncDatabase | None = None) -> None:
     """Indexes make common queries fast. create_index is idempotent (safe to run every time)."""
     db = db if db is not None else get_db()
-    await db.profiles.create_index([("updated_at", DESCENDING)])
-    await db.jobs.create_index([("created_at", DESCENDING)])
-    await db.runs.create_index([("job_id", ASCENDING)])
-    await db.applications.create_index([("status", ASCENDING)])
-    await db.applications.create_index([("job_id", ASCENDING)])
+    # Multi-user: every data query starts with user_id, so every index starts with user_id too.
+    # one profile per user (partial: old single-user docs without user_id don't count)
+    await db.profiles.create_index([("user_id", ASCENDING)], unique=True,
+                                   partialFilterExpression={"user_id": {"$exists": True}})
+    await db.jobs.create_index([("user_id", ASCENDING), ("created_at", DESCENDING)])
+    await db.runs.create_index([("user_id", ASCENDING), ("created_at", DESCENDING)])
+    await db.runs.create_index([("user_id", ASCENDING), ("job_id", ASCENDING)])
+    await db.applications.create_index([("user_id", ASCENDING), ("updated_at", DESCENDING)])
+    await db.applications.create_index([("user_id", ASCENDING), ("status", ASCENDING)])
+    await db.applications.create_index([("user_id", ASCENDING), ("job_id", ASCENDING)])
+    await db.applications.create_index([("thread_id", ASCENDING)])   # tracker upsert (one app per run)
     # auth: one account per email; failed logins disappear by themselves after the window
     await db.users.create_index([("email", ASCENDING)], unique=True)
     await db.login_failures.create_index([("email", ASCENDING), ("ip", ASCENDING), ("at", DESCENDING)])
