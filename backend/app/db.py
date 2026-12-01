@@ -32,14 +32,14 @@ async def connect(uri: str | None = None, db_name: str | None = None) -> AsyncDa
         s = get_settings()
         uri, db_name = uri or s.mongodb_uri, db_name or s.mongodb_db
 
-    client: AsyncMongoClient = AsyncMongoClient(uri, serverSelectionTimeoutMS=3000, tz_aware=True)
+    client: AsyncMongoClient = AsyncMongoClient(uri, serverSelectionTimeoutMS=10000, tz_aware=True)
     try:
         await client.admin.command("ping")  # fail fast with a clear message
     except PyMongoError as e:
         await client.close()
         raise DatabaseUnavailable(
-            "Cannot reach MongoDB. Is it running? For local Docker: "
-            "`docker start hiremate-mongo`. Also check MONGODB_URI in backend/.env."
+            "Cannot reach MongoDB Atlas. Check MONGODB_URI (username/password) in "
+            "backend/.env and that your IP is in Atlas > Network Access."
         ) from e
     _client, _db = client, client[db_name]
     log.info("Connected to MongoDB database '%s'", db_name)

@@ -40,6 +40,26 @@ def _require(name: str) -> str:
     return value
 
 
+_LOCAL_HOSTS = ("localhost", "127.0.0.1", "0.0.0.0", "::1", "[::1]")
+
+
+def _require_remote_mongo_uri(uri: str) -> str:
+    """App data must live in MongoDB Atlas, never on this machine's disk."""
+    hosts = uri.split("://", 1)[-1].split("/", 1)[0].rsplit("@", 1)[-1]
+    if any(h.strip().split(":")[0].lower() in _LOCAL_HOSTS or h.strip().startswith("[::1]")
+           for h in hosts.split(",")):
+        raise ConfigError(
+            "MONGODB_URI points to a local MongoDB. Set it to your MongoDB Atlas "
+            "connection string (mongodb+srv://...) in backend/.env."
+        )
+    if "<" in uri or ">" in uri:
+        raise ConfigError(
+            "MONGODB_URI still contains placeholders like <username>/<password>. "
+            "Fill them in backend/.env."
+        )
+    return uri
+
+
 @lru_cache  # read .env once, reuse everywhere
 def get_settings() -> Settings:
     load_dotenv(ENV_FILE)
@@ -47,7 +67,7 @@ def get_settings() -> Settings:
     models = tuple(m.strip() for m in models_raw.split(",") if m.strip()) or DEFAULT_MODELS
     return Settings(
         groq_api_key=_require("GROQ_API_KEY"),
-        mongodb_uri=_require("MONGODB_URI"),
+        mongodb_uri=_require_remote_mongo_uri(_require("MONGODB_URI")),
         mongodb_db=os.getenv("MONGODB_DB", "hiremate").strip() or "hiremate",
         groq_models=models,
     )

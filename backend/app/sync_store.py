@@ -19,11 +19,11 @@ from app.db import DatabaseUnavailable
 
 @lru_cache
 def sync_client() -> MongoClient:
-    client = MongoClient(get_settings().mongodb_uri, serverSelectionTimeoutMS=3000, tz_aware=True)
+    client = MongoClient(get_settings().mongodb_uri, serverSelectionTimeoutMS=10000, tz_aware=True)
     try:
         client.admin.command("ping")
     except PyMongoError as e:
-        raise DatabaseUnavailable("Cannot reach MongoDB (is `docker start hiremate-mongo` running?)") from e
+        raise DatabaseUnavailable("Cannot reach MongoDB Atlas. Check MONGODB_URI in backend/.env and Atlas Network Access.") from e
     return client
 
 

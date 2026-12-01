@@ -1,7 +1,6 @@
 """API tests: real FastAPI app + test MongoDB, fake AI everywhere."""
 import asyncio
 import json
-import os
 
 import httpx
 import pytest
@@ -15,20 +14,23 @@ from app.runner import AgentRunner
 from app.schemas import Job, MatchJudgement, MatchResult, Profile, Review, Route, SkillEvidence
 from app.sync_store import MongoStore
 from tests.fakes import FakeEmbedder
+from tests.mongo_util import SKIP_MSG, TIMEOUT_MS, check_test_db_name, mongo_test_uri
 from tests.pdf_util import make_pdf
 from tests.test_graph import GOOD, Scripted, writer
 
-URI = os.getenv("TEST_MONGODB_URI", "mongodb://localhost:27017")
-DB = "hiremate_api_test"
+URI = mongo_test_uri()
+DB = check_test_db_name("hiremate_api_test")
 
 
 @pytest.fixture
 async def client():
-    sync = MongoClient(URI, serverSelectionTimeoutMS=1000)
+    if not URI:
+        pytest.skip(SKIP_MSG)
+    sync = MongoClient(URI, serverSelectionTimeoutMS=TIMEOUT_MS)
     try:
         sync.admin.command("ping")
     except Exception:
-        pytest.skip("MongoDB not running")
+        pytest.skip(SKIP_MSG + " (could not connect)")
     sync.drop_database(DB)
     store = MongoStore(sync[DB])
     deps = Deps(save_application=store.save_application, save_match=store.save_match,
