@@ -2,7 +2,6 @@
 import asyncio
 import json
 
-import httpx
 import pytest
 from langgraph.checkpoint.memory import InMemorySaver
 from pymongo import MongoClient
@@ -13,6 +12,7 @@ from app.main import Services, create_app
 from app.runner import AgentRunner
 from app.schemas import Job, MatchJudgement, MatchResult, Profile, Review, Route, SkillEvidence
 from app.sync_store import MongoStore
+from tests.api_util import TEST_AUTH, api_client, signup
 from tests.fakes import FakeEmbedder
 from tests.mongo_util import SKIP_MSG, TIMEOUT_MS, check_test_db_name, mongo_test_uri
 from tests.pdf_util import make_pdf
@@ -45,9 +45,10 @@ async def client():
         persist_event=lambda t, e, s: sync[DB].runs.update_one(
             {"_id": t}, {"$push": {"events": e}, **({"$set": {"status": s}} if s else {})}),
     )
-    app = create_app(services, URI, DB)
+    app = create_app(services, URI, DB, auth_settings=TEST_AUTH)
     async with app.router.lifespan_context(app):
-        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as c:
+        async with api_client(app) as c:
+            await signup(c)          # every data endpoint needs a logged-in user
             yield c
     sync.drop_database(DB)
     sync.close()

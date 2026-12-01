@@ -11,6 +11,7 @@ from typing import Any
 from bson import ObjectId
 from bson.errors import InvalidId
 from pymongo.asynchronous.database import AsyncDatabase
+from pymongo.errors import DuplicateKeyError
 
 from app.db import get_db
 from app.schemas import Job, MatchResult, Profile
@@ -139,3 +140,70 @@ async def stats(db: AsyncDatabase | None = None) -> dict[str, Any]:
         "applications_by_status": by_status,
         "average_match_score": round(avg[0]["avg"], 1) if avg else None,
     }
+
+
+# ---------------- users and login (Phase A) ----------------
+
+class EmailTaken(ValueError):
+    """An account with this email already exists."""
+
+
+def _oid(value: str) -> ObjectId | None:
+    try:
+        return ObjectId(value)
+    except (InvalidId, TypeError):
+        return None
+
+
+async def create_user(email: str, password_hash: str, db: AsyncDatabase | None = None) -> dict[str, Any]:
+    """email must already be normalised (lower-case). The unique index makes duplicates impossible,
+    even if two sign-ups for the same email arrive at the same time."""
+    db = db if db is not None else get_db()
+    doc = {"email": email, "password_hash": password_hash, "token_version": 0, "created_at": _now()}
+    try:
+        result = await db.users.insert_one(doc)
+    except DuplicateKeyError:
+        raise EmailTaken("An account with this email already exists.") from None
+    return {**doc, "_id": result.inserted_id}
+
+
+async def get_user_by_email(email: str, db: AsyncDatabase | None = None) -> dict[str, Any] | None:
+    db = db if db is not None else get_db()
+    return await db.users.find_one({"email": email})
+
+
+async def get_user(user_id: str, db: AsyncDatabase | None = None) -> dict[str, Any] | None:
+    db = db if db is not None else get_db()
+    oid = _oid(user_id)
+    return await db.users.find_one({"_id": oid}) if oid else None
+
+
+async def set_password_hash(user_id: ObjectId, password_hash: str, db: AsyncDatabase | None = None) -> None:
+    """Used to upgrade an old hash after a successful login (argon2 parameters changed)."""
+    db = db if db is not None else get_db()
+    await db.users.update_one({"_id": user_id}, {"$set": {"password_hash": password_hash}})
+
+
+async def bump_token_version(user_id: str, db: AsyncDatabase | None = None) -> None:
+    """Every session token carries the version it was made with; bumping it logs out all sessions."""
+    db = db if db is not None else get_db()
+    oid = _oid(user_id)
+    if oid:
+        await db.users.update_one({"_id": oid}, {"$inc": {"token_version": 1}})
+
+
+async def record_login_failure(email: str, ip: str, db: AsyncDatabase | None = None) -> None:
+    db = db if db is not None else get_db()
+    await db.login_failures.insert_one({"email": email, "ip": ip, "at": _now()})
+
+
+async def count_login_failures(email: str, ip: str, since: datetime,
+                               db: AsyncDatabase | None = None) -> int:
+    """Counted with a time filter too, because MongoDB's TTL cleanup only runs about once a minute."""
+    db = db if db is not None else get_db()
+    return await db.login_failures.count_documents({"email": email, "ip": ip, "at": {"$gte": since}})
+
+
+async def clear_login_failures(email: str, ip: str, db: AsyncDatabase | None = None) -> None:
+    db = db if db is not None else get_db()
+    await db.login_failures.delete_many({"email": email, "ip": ip})

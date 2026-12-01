@@ -1,7 +1,12 @@
 // Tiny typed API client. Only the PUBLIC backend URL is known to the browser;
 // API keys and the database stay on the backend.
+//
+// Login: the backend sets an httpOnly cookie, so this code never sees or stores a token.
+// `credentials: "include"` makes the browser send that cookie to the API, and every
+// state-changing request carries the CSRF header the backend requires.
 import type {
-  ApplicationOut, AppStatus, DecisionIn, JobIn, JobOut, Profile, ProfileOut, RunStarted, RunState, Stats,
+  ApplicationOut, AppStatus, Credentials, DecisionIn, JobIn, JobOut, Profile, ProfileOut, RunStarted, RunState,
+  Stats, UserOut,
 } from "./types";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -12,13 +17,33 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+const CSRF_HEADER = { "X-HireMate-CSRF": "1" };
+const UNSAFE = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
+/** Only same-app paths like "/jobs/1" — never "//evil.com" or "https://..." (no open redirect). */
+export function safeNext(next: string | null | undefined): string {
+  return next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/";
+}
+
+function goToLogin() {
+  if (typeof window === "undefined") return;
+  const here = window.location.pathname + window.location.search;
+  if (here.startsWith("/login") || here.startsWith("/signup")) return;
+  window.location.assign(`/login?next=${encodeURIComponent(here)}`);
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const method = (init.method ?? "GET").toUpperCase();
+  const headers = new Headers(init.headers);
+  if (UNSAFE.has(method)) Object.entries(CSRF_HEADER).forEach(([k, v]) => headers.set(k, v));
   let res: Response;
   try {
-    res = await fetch(`${API_URL}${path}`, init);
+    res = await fetch(`${API_URL}${path}`, { ...init, headers, credentials: "include" });
   } catch {
     throw new ApiError("Cannot reach the HireMate backend. Is `uvicorn app.main:app` running on port 8000?", 0);
   }
+  // session expired or logged out elsewhere: back to the login page (auth calls handle 401 themselves)
+  if (res.status === 401 && !path.startsWith("/api/auth/")) goToLogin();
   if (!res.ok) {
     let message = `Request failed (${res.status})`;
     try {
@@ -32,6 +57,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     } catch { /* not JSON */ }
     throw new ApiError(message, res.status);
   }
+  if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
 }
 
@@ -42,6 +68,11 @@ const json = (method: string, body: unknown): RequestInit => ({
 });
 
 export const api = {
+  signup: (c: Credentials) => request<UserOut>("/api/auth/signup", json("POST", c)),
+  login: (c: Credentials) => request<UserOut>("/api/auth/login", json("POST", c)),
+  logout: () => request<void>("/api/auth/logout", { method: "POST" }),
+  me: () => request<UserOut>("/api/auth/me"),
+
   stats: () => request<Stats>("/api/stats"),
 
   getProfile: () => request<ProfileOut>("/api/resume"),

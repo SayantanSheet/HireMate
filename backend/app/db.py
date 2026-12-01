@@ -14,6 +14,8 @@ from app.logging_setup import get_logger
 
 log = get_logger(__name__)
 
+LOGIN_FAILURE_WINDOW_S = 15 * 60   # failed logins are counted over the last 15 minutes
+
 _client: AsyncMongoClient | None = None
 _db: AsyncDatabase | None = None
 
@@ -67,3 +69,7 @@ async def ensure_indexes(db: AsyncDatabase | None = None) -> None:
     await db.runs.create_index([("job_id", ASCENDING)])
     await db.applications.create_index([("status", ASCENDING)])
     await db.applications.create_index([("job_id", ASCENDING)])
+    # auth: one account per email; failed logins disappear by themselves after the window
+    await db.users.create_index([("email", ASCENDING)], unique=True)
+    await db.login_failures.create_index([("email", ASCENDING), ("ip", ASCENDING), ("at", DESCENDING)])
+    await db.login_failures.create_index([("at", ASCENDING)], expireAfterSeconds=LOGIN_FAILURE_WINDOW_S)

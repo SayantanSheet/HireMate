@@ -139,3 +139,15 @@ export interface Stats {
   applications_by_status: Partial<Record<AppStatus, number>>;
   average_match_score: number | null;
 }
+
+// ---------- login (backend/app/auth.py) ----------
+export interface UserOut {
+  id: string;
+  email: string;
+  created_at: string;
+}
+
+export interface Credentials {
+  email: string;
+  password: string;
+}
