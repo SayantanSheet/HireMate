@@ -38,7 +38,10 @@ def make_checkpointer(db: Database | None = None) -> MongoDBSaver:
 
 
 class MongoStore:
-    """The two writes the graph does: save a match, save an application."""
+    """The two writes the graph does: save a match, save an application.
+
+    This is the synchronous half of the repository layer. The graph only runs for a job and a
+    thread the API already checked belong to the logged-in user (see app/main.py start_run)."""
 
     def __init__(self, db: Database | None = None) -> None:
         self.db = db if db is not None else sync_db()
@@ -50,10 +53,16 @@ class MongoStore:
                                           "matched_at": datetime.now(timezone.utc)}})
 
     def save_application(self, app: dict) -> str:
-        # upsert by thread_id: if the tracker node runs twice, we still get ONE application
+        """The owner comes from the server-side run record (created by the API for the logged-in
+        user), never from graph state, so an application can only land in its run's account."""
+        run = self.db.runs.find_one({"_id": app["thread_id"]}, {"user_id": 1})
+        if not run or not run.get("user_id"):
+            raise RuntimeError("Cannot save the application: this run has no owner.")
+        owner = run["user_id"]
+        # upsert by (owner, thread_id): if the tracker node runs twice, we still get ONE application
         res = self.db.applications.find_one_and_update(
-            {"thread_id": app["thread_id"]},
-            {"$setOnInsert": app},
+            {"thread_id": app["thread_id"], "user_id": owner},
+            {"$setOnInsert": {**app, "user_id": owner}},
             upsert=True, return_document=True,
         )
         return str(res["_id"])

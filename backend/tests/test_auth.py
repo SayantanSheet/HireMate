@@ -171,7 +171,7 @@ async def test_forged_tokens_are_rejected(app, c):
     ("POST", "/api/jobs/x/match"), ("POST", "/api/jobs/x/run"), ("GET", "/api/runs/x"),
     ("GET", "/api/runs/x/stream"), ("POST", "/api/runs/x/decision"), ("POST", "/api/runs/x/retry"),
     ("GET", "/api/applications"), ("PATCH", "/api/applications/x"), ("GET", "/api/stats"),
-    ("PUT", "/api/resume"), ("POST", "/api/resume"),
+    ("PUT", "/api/resume"), ("POST", "/api/resume"), ("DELETE", "/api/account"),
 ])
 async def test_data_endpoints_need_login(c, method, path):
     assert (await c.request(method, path, json={})).status_code == 401

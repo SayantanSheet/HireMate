@@ -72,6 +72,7 @@ export const api = {
   login: (c: Credentials) => request<UserOut>("/api/auth/login", json("POST", c)),
   logout: () => request<void>("/api/auth/logout", { method: "POST" }),
   me: () => request<UserOut>("/api/auth/me"),
+  deleteAccount: (password: string) => request<void>("/api/account", json("DELETE", { password })),
 
   stats: () => request<Stats>("/api/stats"),
 

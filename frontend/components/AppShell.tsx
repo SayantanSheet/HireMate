@@ -3,7 +3,8 @@
 // It is also the login gate: /login and /signup get a bare page; every other page is shown
 // only to a logged-in user (others are sent to /login?next=<where they wanted to go>).
 import {
-  Briefcase, FileText, LayoutDashboard, LogOut, Menu, ShieldCheck, SquareKanban, UserRound, X, type LucideIcon,
+  Briefcase, FileText, LayoutDashboard, LogOut, Menu, Settings, ShieldCheck, SquareKanban, UserRound, X,
+  type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -19,6 +20,7 @@ const NAV: { href: string; label: string; Icon: LucideIcon; also?: string[] }[] 
   { href: "/resume", label: "Resume", Icon: FileText },
   { href: "/jobs", label: "Jobs", Icon: Briefcase, also: ["/runs"] },   // agent runs belong to a job
   { href: "/applications", label: "Applications", Icon: SquareKanban },
+  { href: "/settings", label: "Settings", Icon: Settings },
 ];
 
 function isActive(path: string, item: (typeof NAV)[number]) {
