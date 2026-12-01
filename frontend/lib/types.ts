@@ -151,3 +151,16 @@ export interface Credentials {
   email: string;
   password: string;
 }
+
+// ---------- Gmail connection (backend/app/gmail_oauth.py) ----------
+export interface GmailStatus {
+  configured: boolean;
+  connected: boolean;
+  email: string | null;
+  connected_at: string | null;
+}
+
+export interface DisconnectOut {
+  was_connected: boolean;
+  revoked_at_google: boolean;
+}
