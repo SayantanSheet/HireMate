@@ -8,6 +8,8 @@ Field descriptions are sent to the LLM, so they double as instructions.
 """
 from __future__ import annotations
 
+from typing import Literal, Optional
+
 from pydantic import BaseModel, Field
 
 
@@ -102,3 +104,19 @@ class Decision(BaseModel):
     """What the human sends when the graph is paused for approval."""
     action: str = Field(pattern="^(approve|edit|feedback)$")
     text: str | None = None
+
+
+# ---------------- Gmail suggestions: email classifier output ----------------
+
+class EmailClassification(BaseModel):
+    """What the Email Classifier may say about ONE email. Code checks every field afterwards."""
+    category: Literal["interview", "assessment", "rejection", "offer", "other"] = Field(
+        description="interview = invited to / scheduling an interview; assessment = a test or take-home task; "
+                    "rejection = they will not move forward; offer = a job offer; other = anything else "
+                    "(newsletters, receipts, application confirmations, job alerts, unclear)")
+    application_id: Optional[str] = Field(
+        default=None, description="id of the ONE listed application this email is about, or null if unsure")
+    confidence: float = Field(ge=0.0, le=1.0, description="0 to 1. Below 0.7 means unsure.")
+    evidence: str = Field(
+        default="", max_length=400,
+        description="A short EXACT quote copied character-for-character from the email that proves the category")

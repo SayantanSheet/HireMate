@@ -38,7 +38,7 @@ export default function RunPage() {
   // Open the SSE stream. The server replays the timeline from the start, so we reset on open.
   const listen = useCallback(() => {
     sourceRef.current?.close();
-    const es = new EventSource(api.streamUrl(thread));
+    const es = new EventSource(api.streamUrl(thread), { withCredentials: true });   // send the login cookie
     sourceRef.current = es;
     setStreaming(true);
     es.onopen = () => setEvents([]);

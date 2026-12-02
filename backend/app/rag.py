@@ -13,7 +13,7 @@ import numpy as np
 from app.config import BACKEND_DIR
 
 EMBED_MODEL = "BAAI/bge-small-en-v1.5"
-MODELS_DIR = BACKEND_DIR / "models"  # git-ignored download cache (~130 MB)
+MODELS_DIR = BACKEND_DIR / "models"  # git-ignored download cache (~67 MB, quantized ONNX)
 
 
 class Embedder(Protocol):
