@@ -123,6 +123,12 @@ tr:last-child td{border-bottom:0}
 tbody tr:nth-child(even) td{background:color-mix(in srgb, var(--surface-2) 45%, transparent)}
 td code{white-space:nowrap}
 td.wrap code{white-space:normal}
+/* desktop: wide tables (API, tech stack, .env) fit the column instead of scrolling sideways */
+@media screen and (min-width: 861px){
+  td code{white-space:normal; overflow-wrap:anywhere}
+  td .method{white-space:nowrap}
+  td.path code{white-space:nowrap}   /* API paths stay on one line */
+}
 
 .method{display:inline-block; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.75rem; font-weight:700; padding:2px 7px; border-radius:5px}
 .m-get{background:var(--ok-soft); color:var(--ok)} .m-post{background:var(--accent-soft); color:var(--accent-text)}
@@ -436,63 +442,77 @@ dl.gloss dt:last-of-type, dl.gloss dd:last-of-type{border-bottom:0}
   <h2>Architecture</h2>
   <p class="lead">Three layers: a browser app, an API server that runs the agents, and the services they use (Groq for language, fastembed for vectors, MongoDB for storage, and optionally Google for Gmail). Every API request except health and login passes through the auth check first.</p>
   <div class="figure">
-    <svg viewBox="0 0 920 420" role="img" aria-labelledby="archTitle">
-      <title id="archTitle">HireMate architecture: Browser to FastAPI to LangGraph, which use Groq, fastembed and MongoDB</title>
+    <svg viewBox="0 0 920 450" role="img" aria-labelledby="archTitle">
+      <title id="archTitle">HireMate architecture: the Browser talks to the FastAPI backend (REST, SSE, auth, Resume Parser, Job Analyzer, Email Classifier), which starts the LangGraph agents. They use Groq LLMs, local fastembed embeddings and MongoDB (users, profiles, jobs, runs, applications, suggestions, processed emails, Gmail connections, OAuth states, login failures, checkpoints). For Gmail, the browser is sent to Google OAuth, and the backend reads Gmail through the Gmail API with read-only access.</title>
       <defs>
         <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="svg-arrow"/></marker>
       </defs>
       <!-- boxes -->
-      <rect class="svg-box accent" x="20" y="30" width="220" height="100" rx="12"/>
-      <text class="svg-t" x="130" y="66" text-anchor="middle">Browser</text>
-      <text class="svg-s" x="130" y="88" text-anchor="middle">Next.js 16 · React 19 · TypeScript</text>
-      <text class="svg-s" x="130" y="106" text-anchor="middle">fetch() + EventSource</text>
+      <rect class="svg-box accent" x="20" y="30" width="220" height="120" rx="12"/>
+      <text class="svg-t" x="130" y="70" text-anchor="middle">Browser</text>
+      <text class="svg-s" x="130" y="92" text-anchor="middle">Next.js 16 · React 19 · TypeScript</text>
+      <text class="svg-s" x="130" y="110" text-anchor="middle">fetch() + EventSource</text>
+      <text class="svg-s" x="130" y="128" text-anchor="middle">httpOnly login cookie</text>
 
-      <rect class="svg-box accent" x="350" y="30" width="220" height="100" rx="12"/>
-      <text class="svg-t" x="460" y="66" text-anchor="middle">FastAPI backend</text>
-      <text class="svg-s" x="460" y="88" text-anchor="middle">REST · SSE · RunHub</text>
-      <text class="svg-s" x="460" y="106" text-anchor="middle">Resume Parser · Job Analyzer</text>
+      <rect class="svg-box accent" x="350" y="30" width="220" height="120" rx="12"/>
+      <text class="svg-t" x="460" y="62" text-anchor="middle">FastAPI backend</text>
+      <text class="svg-s" x="460" y="84" text-anchor="middle">Auth · REST · SSE · RunHub</text>
+      <text class="svg-s" x="460" y="102" text-anchor="middle">Resume Parser · Job Analyzer</text>
+      <text class="svg-s" x="460" y="120" text-anchor="middle">Email Classifier (Gmail check)</text>
 
-      <rect class="svg-box accent" x="680" y="30" width="220" height="100" rx="12"/>
-      <text class="svg-t" x="790" y="66" text-anchor="middle">LangGraph agents</text>
-      <text class="svg-s" x="790" y="88" text-anchor="middle">Supervisor + 5 worker nodes</text>
-      <text class="svg-s" x="790" y="106" text-anchor="middle">runs in a worker thread</text>
+      <rect class="svg-box accent" x="680" y="30" width="220" height="120" rx="12"/>
+      <text class="svg-t" x="790" y="70" text-anchor="middle">LangGraph agents</text>
+      <text class="svg-s" x="790" y="92" text-anchor="middle">Supervisor + 5 worker nodes</text>
+      <text class="svg-s" x="790" y="110" text-anchor="middle">runs in a worker thread</text>
 
-      <rect class="svg-box" x="220" y="300" width="280" height="96" rx="12"/>
-      <text class="svg-t" x="360" y="334" text-anchor="middle">MongoDB</text>
-      <text class="svg-s" x="360" y="356" text-anchor="middle">profiles · jobs · runs · applications</text>
-      <text class="svg-s" x="360" y="374" text-anchor="middle">checkpoints · checkpoint_writes</text>
+      <rect class="svg-box" x="20" y="300" width="175" height="126" rx="12"/>
+      <text class="svg-t" x="107" y="334" text-anchor="middle">Google OAuth</text>
+      <text class="svg-t" x="107" y="354" text-anchor="middle">+ Gmail API</text>
+      <text class="svg-s" x="107" y="378" text-anchor="middle">read-only (gmail.readonly)</text>
+      <text class="svg-s" x="107" y="396" text-anchor="middle">GET requests only</text>
 
-      <rect class="svg-box" x="590" y="300" width="150" height="96" rx="12"/>
-      <text class="svg-t" x="665" y="334" text-anchor="middle">Groq LLMs</text>
-      <text class="svg-s" x="665" y="356" text-anchor="middle">3-model fallback</text>
-      <text class="svg-s" x="665" y="374" text-anchor="middle">+ browser_search</text>
+      <rect class="svg-box" x="215" y="300" width="340" height="126" rx="12"/>
+      <text class="svg-t" x="385" y="334" text-anchor="middle">MongoDB Atlas</text>
+      <text class="svg-s" x="385" y="356" text-anchor="middle">users · profiles · jobs · runs · applications</text>
+      <text class="svg-s" x="385" y="374" text-anchor="middle">suggestions · processed_emails</text>
+      <text class="svg-s" x="385" y="392" text-anchor="middle">gmail_connections · oauth_states · login_failures</text>
+      <text class="svg-s" x="385" y="410" text-anchor="middle">checkpoints · checkpoint_writes</text>
 
-      <rect class="svg-box" x="760" y="300" width="140" height="96" rx="12"/>
-      <text class="svg-t" x="830" y="334" text-anchor="middle">fastembed</text>
-      <text class="svg-s" x="830" y="356" text-anchor="middle">bge-small, local</text>
-      <text class="svg-s" x="830" y="374" text-anchor="middle">CPU, no API</text>
+      <rect class="svg-box" x="575" y="300" width="150" height="126" rx="12"/>
+      <text class="svg-t" x="650" y="334" text-anchor="middle">Groq LLMs</text>
+      <text class="svg-s" x="650" y="356" text-anchor="middle">3-model fallback</text>
+      <text class="svg-s" x="650" y="374" text-anchor="middle">+ browser_search</text>
+
+      <rect class="svg-box" x="745" y="300" width="155" height="126" rx="12"/>
+      <text class="svg-t" x="822" y="334" text-anchor="middle">fastembed</text>
+      <text class="svg-s" x="822" y="356" text-anchor="middle">bge-small, local</text>
+      <text class="svg-s" x="822" y="374" text-anchor="middle">CPU, no API</text>
 
       <!-- edges -->
       <path class="svg-edge" d="M240,62 L346,62" marker-end="url(#ar)"/>
       <path class="svg-edge" d="M350,104 L244,104" marker-end="url(#ar)"/>
       <path class="svg-edge" d="M570,80 L676,80" marker-end="url(#ar)"/>
-      <path class="svg-edge" d="M745,130 L690,296" marker-end="url(#ar)"/>
-      <path class="svg-edge" d="M835,130 L835,296" marker-end="url(#ar)"/>
-      <path class="svg-edge" d="M705,130 L470,296" marker-end="url(#ar)"/>
-      <path class="svg-edge" d="M420,130 L380,296" marker-end="url(#ar)"/>
-      <path class="svg-edge dash" d="M535,130 L620,296" marker-end="url(#ar)"/>
+      <path class="svg-edge" d="M745,150 L672,296" marker-end="url(#ar)"/>
+      <path class="svg-edge" d="M822,150 L822,296" marker-end="url(#ar)"/>
+      <path class="svg-edge" d="M705,150 L482,296" marker-end="url(#ar)"/>
+      <path class="svg-edge" d="M420,150 L385,296" marker-end="url(#ar)"/>
+      <path class="svg-edge dash" d="M535,150 L620,296" marker-end="url(#ar)"/>
+      <path class="svg-edge" d="M360,150 L160,296" marker-end="url(#ar)"/>
+      <path class="svg-edge dash" d="M80,150 L80,296" marker-end="url(#ar)"/>
 
       <!-- numbers -->
       <g><circle class="svg-num" cx="293" cy="62" r="11"/><text class="svg-numt" x="293" y="66" text-anchor="middle">1</text></g>
       <g><circle class="svg-num" cx="297" cy="104" r="11"/><text class="svg-numt" x="297" y="108" text-anchor="middle">2</text></g>
       <g><circle class="svg-num" cx="623" cy="80" r="11"/><text class="svg-numt" x="623" y="84" text-anchor="middle">3</text></g>
-      <g><circle class="svg-num" cx="718" cy="213" r="11"/><text class="svg-numt" x="718" y="217" text-anchor="middle">4</text></g>
-      <g><circle class="svg-num" cx="835" cy="213" r="11"/><text class="svg-numt" x="835" y="217" text-anchor="middle">5</text></g>
-      <g><circle class="svg-num" cx="588" cy="213" r="11"/><text class="svg-numt" x="588" y="217" text-anchor="middle">6</text></g>
-      <g><circle class="svg-num" cx="400" cy="213" r="11"/><text class="svg-numt" x="400" y="217" text-anchor="middle">7</text></g>
-      <g><circle class="svg-num" cx="560" cy="180" r="11"/><text class="svg-numt" x="560" y="184" text-anchor="middle">8</text></g>
+      <g><circle class="svg-num" cx="708" cy="223" r="11"/><text class="svg-numt" x="708" y="227" text-anchor="middle">4</text></g>
+      <g><circle class="svg-num" cx="822" cy="223" r="11"/><text class="svg-numt" x="822" y="227" text-anchor="middle">5</text></g>
+      <g><circle class="svg-num" cx="594" cy="223" r="11"/><text class="svg-numt" x="594" y="227" text-anchor="middle">6</text></g>
+      <g><circle class="svg-num" cx="402" cy="223" r="11"/><text class="svg-numt" x="402" y="227" text-anchor="middle">7</text></g>
+      <g><circle class="svg-num" cx="561" cy="194" r="11"/><text class="svg-numt" x="561" y="198" text-anchor="middle">8</text></g>
+      <g><circle class="svg-num" cx="260" cy="223" r="11"/><text class="svg-numt" x="260" y="227" text-anchor="middle">9</text></g>
+      <g><circle class="svg-num" cx="80" cy="223" r="11"/><text class="svg-numt" x="80" y="227" text-anchor="middle">10</text></g>
     </svg>
-    <div class="figcap">Solid arrows show the main flow. The dashed arrow shows the AI calls made directly by the API on upload, outside the graph.</div>
+    <div class="figcap">Solid arrows show the main flow. Dashed arrow 8 shows the AI calls the API makes directly (on upload, and the Email Classifier during a Gmail check), outside the graph. Dashed arrow 10 is the browser visiting Google's consent screen when you connect Gmail.</div>
   </div>
 
   <div class="table-wrap"><table>
@@ -506,6 +526,8 @@ dl.gloss dt:last-of-type, dl.gloss dd:last-of-type{border-bottom:0}
       <tr><td>6</td><td>LangGraph → MongoDB</td><td>A <b>sync</b> PyMongo client: <code>MongoDBSaver</code> writes a checkpoint after every step, <code>MongoStore</code> saves match results and the application, and run events are pushed into <code>runs.events</code>.</td></tr>
       <tr><td>7</td><td>FastAPI → MongoDB</td><td>An <b>async</b> PyMongo client (<code>AsyncMongoClient</code>) for profiles, jobs, runs, applications and dashboard aggregations. It connects once at startup (lifespan) and closes at shutdown.</td></tr>
       <tr><td>8</td><td>FastAPI → Groq (+ fastembed)</td><td>On upload, the API calls the Resume Parser and Job Analyzer directly (with <code>asyncio.to_thread</code>). Adding a job also runs the Matcher once, so the job list can show a score.</td></tr>
+      <tr><td>9</td><td>FastAPI → Google OAuth + Gmail API</td><td>Only if you connect Gmail: the OAuth code exchange (with PKCE) and token refresh, then read-only HTTP GETs to the Gmail API. Details in the table below.</td></tr>
+      <tr><td>10</td><td>Browser → Google OAuth</td><td>Connect Gmail: the browser opens Google's consent screen (scope <code>gmail.readonly</code> only), and Google redirects it back to the backend's callback.</td></tr>
     </tbody>
   </table></div>
 
@@ -514,9 +536,9 @@ dl.gloss dt:last-of-type, dl.gloss dd:last-of-type{border-bottom:0}
     <thead><tr><th>Arrow</th><th>What travels along it</th></tr></thead>
     <tbody>
       <tr><td>Browser → FastAPI (every request)</td><td>The <code>hm_session</code> cookie (<code>credentials: "include"</code>; <code>EventSource</code> with <code>withCredentials</code>), and on every POST/PUT/PATCH/DELETE the header <code>X-HireMate-CSRF: 1</code>. <code>current_user</code> checks the token and its <code>token_version</code>; <code>user_data</code> hands the endpoint a <code>UserData</code> scoped to that user.</td></tr>
-      <tr><td>Browser → Google → FastAPI</td><td>Connect Gmail: the backend returns Google's consent URL; Google sends the browser back to <code>GET /api/gmail/callback</code> with <code>code</code> and <code>state</code>; the backend exchanges the code (with the PKCE verifier) and redirects to <code>/settings?gmail=…</code>.</td></tr>
-      <tr><td>FastAPI → Gmail API</td><td>"Check Gmail now": the decrypted refresh token gets a short-lived access token, then only HTTP GETs: one search (<code>messages.list</code>) and one <code>messages.get</code> per new message.</td></tr>
-      <tr><td>FastAPI → Groq (Email Classifier)</td><td>Only for emails that code already matched to one of your applications: subject, snippet and at most 1500 characters of body.</td></tr>
+      <tr><td>Browser → Google → FastAPI (arrows 10, 9)</td><td>Connect Gmail: the backend returns Google's consent URL; Google sends the browser back to <code>GET /api/gmail/callback</code> with <code>code</code> and <code>state</code>; the backend exchanges the code (with the PKCE verifier) and redirects to <code>/settings?gmail=…</code>.</td></tr>
+      <tr><td>FastAPI → Gmail API (arrow 9)</td><td>"Check Gmail now": the decrypted refresh token gets a short-lived access token, then only HTTP GETs: one search (<code>messages.list</code>) and one <code>messages.get</code> per new message.</td></tr>
+      <tr><td>FastAPI → Groq (Email Classifier, arrow 8)</td><td>Only for emails that code already matched to one of your applications: subject, snippet and at most 1500 characters of body.</td></tr>
     </tbody>
   </table></div>
 
@@ -912,7 +934,7 @@ def compute_score(matched_required, total_required, matched_nice, total_nice) -&
 <section id="pages">
   <span class="sec-num">Section 10</span>
   <h2>Frontend pages</h2>
-  <p class="lead">All pages are client components (<code>"use client"</code>) under <code>frontend/app/</code>, built on one design system. Data loading uses the small <code>useApi()</code> hook (data, loading, error, reload) and the typed client in <code>lib/api.ts</code>. Screenshots of every page (desktop and phone, light and dark, fictional data) are in <a href="screenshots/">docs/screenshots/</a>.</p>
+  <p class="lead">All pages are client components (<code>"use client"</code>) under <code>frontend/app/</code>, built on one design system. Data loading uses the small <code>useApi()</code> hook (data, loading, error, reload) and the typed client in <code>lib/api.ts</code>.</p>
 
   <h3>App shell and design system</h3>
   <div class="grid2">
@@ -1041,36 +1063,36 @@ def compute_score(matched_required, total_required, matched_nice, total_nice) -&
   <div class="table-wrap"><table>
     <thead><tr><th>Method</th><th>Path</th><th>Request body</th><th>Response</th><th>Purpose</th></tr></thead>
     <tbody>
-      <tr><td><span class="method m-get">GET</span></td><td><code>/api/health</code></td><td>—</td><td><code>{"ok": true}</code></td><td>Public. Checks the API can ping MongoDB</td></tr>
-      <tr><td><span class="method m-post">POST</span></td><td><code>/api/auth/signup</code></td><td><code>{"email", "password"}</code> (8–128 chars)</td><td>201 <code>UserOut</code> + cookie / 409 / 422</td><td>Create an account and log in</td></tr>
-      <tr><td><span class="method m-post">POST</span></td><td><code>/api/auth/login</code></td><td><code>{"email", "password"}</code></td><td>200 <code>UserOut</code> + cookie / 401 / 429</td><td>Log in (5 failures per 15 min per email + IP)</td></tr>
-      <tr><td><span class="method m-post">POST</span></td><td><code>/api/auth/logout</code></td><td>—</td><td>204</td><td>Bump <code>token_version</code> (revokes every token) and clear the cookie</td></tr>
-      <tr><td><span class="method m-get">GET</span></td><td><code>/api/auth/me</code></td><td>—</td><td><code>UserOut</code> / 401</td><td>Who is logged in</td></tr>
-      <tr><td><span class="method m-delete">DELETE</span></td><td><code>/api/account</code></td><td><code>{"password"}</code></td><td>204 / 403 wrong password / 409 (a run is working)</td><td>Delete your account and all your data; revoke Gmail</td></tr>
-      <tr><td><span class="method m-post">POST</span></td><td><code>/api/resume</code></td><td>multipart <code>file</code> (PDF)</td><td>200 <code>ProfileOut</code></td><td>Parse and save the profile (<code>resume_text</code> is never returned)</td></tr>
-      <tr><td><span class="method m-get">GET</span></td><td><code>/api/resume</code></td><td>—</td><td>200 <code>ProfileOut</code> / 404</td><td>Read the profile</td></tr>
-      <tr><td><span class="method m-put">PUT</span></td><td><code>/api/resume</code></td><td><code>Profile</code></td><td>200 <code>ProfileOut</code> / 404</td><td>Save your corrections</td></tr>
-      <tr><td><span class="method m-post">POST</span></td><td><code>/api/jobs</code></td><td><code>{"text": "..."}</code> <b>or</b> <code>{"url": "..."}</code> (exactly one)</td><td>201 <code>JobOut</code></td><td>Analyse, save, and auto-match if a profile exists</td></tr>
-      <tr><td><span class="method m-get">GET</span></td><td><code>/api/jobs</code></td><td>—</td><td><code>JobOut[]</code> (newest first, max 50)</td><td>List jobs with scores</td></tr>
-      <tr><td><span class="method m-get">GET</span></td><td><code>/api/jobs/{job_id}</code></td><td>—</td><td><code>JobOut</code> / 404</td><td>Job detail with match</td></tr>
-      <tr><td><span class="method m-post">POST</span></td><td><code>/api/jobs/{job_id}/match</code></td><td>—</td><td><code>JobOut</code> / 404</td><td>Recompute the match</td></tr>
-      <tr><td><span class="method m-post">POST</span></td><td><code>/api/jobs/{job_id}/run</code></td><td>—</td><td>202 <code>{"thread_id"}</code> / 404 / 400</td><td>Start the agent graph in the background</td></tr>
-      <tr><td><span class="method m-get">GET</span></td><td><code>/api/runs/{thread_id}/stream</code></td><td>—</td><td><code>text/event-stream</code></td><td>Live agent steps (SSE)</td></tr>
-      <tr><td><span class="method m-get">GET</span></td><td><code>/api/runs/{thread_id}</code></td><td>—</td><td><code>RunState</code> / 404</td><td>Status, match, letter, review, rewrite_count, feedback_left, application_id, error, events</td></tr>
-      <tr><td><span class="method m-post">POST</span></td><td><code>/api/runs/{thread_id}/decision</code></td><td><code>{"action": "approve" | "edit" | "feedback", "text"?: "..."}</code></td><td>202 / 409 not waiting / 422 no text or no feedback left</td><td>Your decision; resumes the graph</td></tr>
-      <tr><td><span class="method m-post">POST</span></td><td><code>/api/runs/{thread_id}/retry</code></td><td>—</td><td>202 / 409 (not failed, or already ended)</td><td>Continue a failed run from its last checkpoint</td></tr>
-      <tr><td><span class="method m-get">GET</span></td><td><code>/api/applications</code></td><td>—</td><td><code>ApplicationOut[]</code></td><td>Tracked applications (newest update first)</td></tr>
-      <tr><td><span class="method m-patch">PATCH</span></td><td><code>/api/applications/{app_id}</code></td><td><code>{"status": "ready" | "applied" | "interview" | "rejected" | "offer"}</code></td><td><code>ApplicationOut</code> / 404 / 422</td><td>Move the card; adds an entry to <code>status_history</code></td></tr>
-      <tr><td><span class="method m-get">GET</span></td><td><code>/api/stats</code></td><td>—</td><td><code>Stats</code></td><td>Dashboard numbers (aggregation, filtered by <code>user_id</code>)</td></tr>
-      <tr><td><span class="method m-get">GET</span></td><td><code>/api/gmail/status</code></td><td>—</td><td><code>{configured, connected, email, connected_at, needs_reconnect}</code></td><td>Is Gmail set up and connected</td></tr>
-      <tr><td><span class="method m-post">POST</span></td><td><code>/api/gmail/connect</code></td><td>—</td><td><code>{"auth_url"}</code> / 503 not set up</td><td>Start OAuth: store a hashed state + PKCE verifier, return Google's URL</td></tr>
-      <tr><td><span class="method m-get">GET</span></td><td><code>/api/gmail/callback</code></td><td>query <code>code</code>, <code>state</code></td><td>303 → <code>/settings?gmail=…</code></td><td>Google sends the browser here (hidden from <code>/docs</code>)</td></tr>
-      <tr><td><span class="method m-post">POST</span></td><td><code>/api/gmail/disconnect</code></td><td>—</td><td><code>{was_connected, revoked_at_google}</code></td><td>Revoke at Google, always delete locally</td></tr>
-      <tr><td><span class="method m-post">POST</span></td><td><code>/api/gmail/check</code></td><td>—</td><td><code>CheckReport</code> / 409 not connected or expired / 502 / 503</td><td>"Check Gmail now": creates suggestions only</td></tr>
-      <tr><td><span class="method m-get">GET</span></td><td><code>/api/suggestions</code></td><td>—</td><td><code>SuggestionOut[]</code></td><td>Pending suggestions, newest email first</td></tr>
-      <tr><td><span class="method m-get">GET</span></td><td><code>/api/suggestions/count</code></td><td>—</td><td><code>{"pending"}</code></td><td>The nav badge</td></tr>
-      <tr><td><span class="method m-post">POST</span></td><td><code>/api/suggestions/{id}/accept</code></td><td>—</td><td><code>ApplicationOut</code> / 404 / 409 stale</td><td>The only way a suggestion changes a status (<code>source: "gmail"</code>)</td></tr>
-      <tr><td><span class="method m-post">POST</span></td><td><code>/api/suggestions/{id}/dismiss</code></td><td>—</td><td>204 / 404</td><td>Hide forever</td></tr>
+      <tr><td><span class="method m-get">GET</span></td><td class="path"><code>/api/health</code></td><td>—</td><td><code>{"ok": true}</code></td><td>Public. Checks the API can ping MongoDB</td></tr>
+      <tr><td><span class="method m-post">POST</span></td><td class="path"><code>/api/auth/signup</code></td><td><code>{"email", "password"}</code> (8–128 chars)</td><td>201 <code>UserOut</code> + cookie / 409 / 422</td><td>Create an account and log in</td></tr>
+      <tr><td><span class="method m-post">POST</span></td><td class="path"><code>/api/auth/login</code></td><td><code>{"email", "password"}</code></td><td>200 <code>UserOut</code> + cookie / 401 / 429</td><td>Log in (5 failures per 15 min per email + IP)</td></tr>
+      <tr><td><span class="method m-post">POST</span></td><td class="path"><code>/api/auth/logout</code></td><td>—</td><td>204</td><td>Bump <code>token_version</code> (revokes every token) and clear the cookie</td></tr>
+      <tr><td><span class="method m-get">GET</span></td><td class="path"><code>/api/auth/me</code></td><td>—</td><td><code>UserOut</code> / 401</td><td>Who is logged in</td></tr>
+      <tr><td><span class="method m-delete">DELETE</span></td><td class="path"><code>/api/account</code></td><td><code>{"password"}</code></td><td>204 / 403 wrong password / 409 (a run is working)</td><td>Delete your account and all your data; revoke Gmail</td></tr>
+      <tr><td><span class="method m-post">POST</span></td><td class="path"><code>/api/resume</code></td><td>multipart <code>file</code> (PDF)</td><td>200 <code>ProfileOut</code></td><td>Parse and save the profile (<code>resume_text</code> is never returned)</td></tr>
+      <tr><td><span class="method m-get">GET</span></td><td class="path"><code>/api/resume</code></td><td>—</td><td>200 <code>ProfileOut</code> / 404</td><td>Read the profile</td></tr>
+      <tr><td><span class="method m-put">PUT</span></td><td class="path"><code>/api/resume</code></td><td><code>Profile</code></td><td>200 <code>ProfileOut</code> / 404</td><td>Save your corrections</td></tr>
+      <tr><td><span class="method m-post">POST</span></td><td class="path"><code>/api/jobs</code></td><td><code>{"text": "..."}</code> <b>or</b> <code>{"url": "..."}</code> (exactly one)</td><td>201 <code>JobOut</code></td><td>Analyse, save, and auto-match if a profile exists</td></tr>
+      <tr><td><span class="method m-get">GET</span></td><td class="path"><code>/api/jobs</code></td><td>—</td><td><code>JobOut[]</code> (newest first, max 50)</td><td>List jobs with scores</td></tr>
+      <tr><td><span class="method m-get">GET</span></td><td class="path"><code>/api/jobs/{job_id}</code></td><td>—</td><td><code>JobOut</code> / 404</td><td>Job detail with match</td></tr>
+      <tr><td><span class="method m-post">POST</span></td><td class="path"><code>/api/jobs/{job_id}/match</code></td><td>—</td><td><code>JobOut</code> / 404</td><td>Recompute the match</td></tr>
+      <tr><td><span class="method m-post">POST</span></td><td class="path"><code>/api/jobs/{job_id}/run</code></td><td>—</td><td>202 <code>{"thread_id"}</code> / 404 / 400</td><td>Start the agent graph in the background</td></tr>
+      <tr><td><span class="method m-get">GET</span></td><td class="path"><code>/api/runs/{thread_id}/stream</code></td><td>—</td><td><code>text/event-stream</code></td><td>Live agent steps (SSE)</td></tr>
+      <tr><td><span class="method m-get">GET</span></td><td class="path"><code>/api/runs/{thread_id}</code></td><td>—</td><td><code>RunState</code> / 404</td><td>Status, match, letter, review, rewrite_count, feedback_left, application_id, error, events</td></tr>
+      <tr><td><span class="method m-post">POST</span></td><td class="path"><code>/api/runs/{thread_id}/decision</code></td><td><code>{"action": "approve" | "edit" | "feedback", "text"?: "..."}</code></td><td>202 / 409 not waiting / 422 no text or no feedback left</td><td>Your decision; resumes the graph</td></tr>
+      <tr><td><span class="method m-post">POST</span></td><td class="path"><code>/api/runs/{thread_id}/retry</code></td><td>—</td><td>202 / 409 (not failed, or already ended)</td><td>Continue a failed run from its last checkpoint</td></tr>
+      <tr><td><span class="method m-get">GET</span></td><td class="path"><code>/api/applications</code></td><td>—</td><td><code>ApplicationOut[]</code></td><td>Tracked applications (newest update first)</td></tr>
+      <tr><td><span class="method m-patch">PATCH</span></td><td class="path"><code>/api/applications/{app_id}</code></td><td><code>{"status": "ready" | "applied" | "interview" | "rejected" | "offer"}</code></td><td><code>ApplicationOut</code> / 404 / 422</td><td>Move the card; adds an entry to <code>status_history</code></td></tr>
+      <tr><td><span class="method m-get">GET</span></td><td class="path"><code>/api/stats</code></td><td>—</td><td><code>Stats</code></td><td>Dashboard numbers (aggregation, filtered by <code>user_id</code>)</td></tr>
+      <tr><td><span class="method m-get">GET</span></td><td class="path"><code>/api/gmail/status</code></td><td>—</td><td><code>{configured, connected, email, connected_at, needs_reconnect}</code></td><td>Is Gmail set up and connected</td></tr>
+      <tr><td><span class="method m-post">POST</span></td><td class="path"><code>/api/gmail/connect</code></td><td>—</td><td><code>{"auth_url"}</code> / 503 not set up</td><td>Start OAuth: store a hashed state + PKCE verifier, return Google's URL</td></tr>
+      <tr><td><span class="method m-get">GET</span></td><td class="path"><code>/api/gmail/callback</code></td><td>query <code>code</code>, <code>state</code></td><td>303 → <code>/settings?gmail=…</code></td><td>Google sends the browser here (hidden from <code>/docs</code>)</td></tr>
+      <tr><td><span class="method m-post">POST</span></td><td class="path"><code>/api/gmail/disconnect</code></td><td>—</td><td><code>{was_connected, revoked_at_google}</code></td><td>Revoke at Google, always delete locally</td></tr>
+      <tr><td><span class="method m-post">POST</span></td><td class="path"><code>/api/gmail/check</code></td><td>—</td><td><code>CheckReport</code> / 409 not connected or expired / 502 / 503</td><td>"Check Gmail now": creates suggestions only</td></tr>
+      <tr><td><span class="method m-get">GET</span></td><td class="path"><code>/api/suggestions</code></td><td>—</td><td><code>SuggestionOut[]</code></td><td>Pending suggestions, newest email first</td></tr>
+      <tr><td><span class="method m-get">GET</span></td><td class="path"><code>/api/suggestions/count</code></td><td>—</td><td><code>{"pending"}</code></td><td>The nav badge</td></tr>
+      <tr><td><span class="method m-post">POST</span></td><td class="path"><code>/api/suggestions/{id}/accept</code></td><td>—</td><td><code>ApplicationOut</code> / 404 / 409 stale</td><td>The only way a suggestion changes a status (<code>source: "gmail"</code>)</td></tr>
+      <tr><td><span class="method m-post">POST</span></td><td class="path"><code>/api/suggestions/{id}/dismiss</code></td><td>—</td><td>204 / 404</td><td>Hide forever</td></tr>
     </tbody>
   </table></div>
   <p class="small muted">Error mapping: <code>ResumeError</code> and <code>JobSourceError</code> → 400; <code>AllModelsFailed</code> and <code>DatabaseUnavailable</code> → 503; <code>ConfigError</code> → 500. The body is always <code>{"detail": "friendly message"}</code>, with no stack traces and no secrets.</p>
@@ -1217,7 +1239,7 @@ data: {"type":"end"}</code></pre>
       <p class="small">At most one per user. Only the <b>refresh</b> token, Fernet-encrypted; never the access token. <code>needs_reconnect</code> becomes true when Google refuses the token (for example the 7-day expiry in Testing mode).</p>
       <pre><code>{
   "user_id": ObjectId("6650e9a1…"),
-  "email": "sam.rivera@gmail.com",
+  "email": "sam@example.com",
   "scope": "https://www.googleapis.com/auth/gmail.readonly",
   "refresh_token_enc": "gAAAAABn…",
   "connected_at": ISODate("…"), "needs_reconnect": false
@@ -1240,8 +1262,8 @@ data: {"type":"end"}</code></pre>
   "confidence": 0.92,
   "evidence": "we would like to invite you to an interview",
   "suspicious": false, "state": "pending",
-  "email": {"date": ISODate("…"), "sender_address": "careers@examplelabs.com",
-            "sender_domain": "examplelabs.com",
+  "email": {"date": ISODate("…"), "sender_address": "careers@examplelabs.example",
+            "sender_domain": "examplelabs.example",
             "subject": "Interview - Junior AI Engineer",
             "snippet": "Hi Sam, thanks for applying… (max 200 chars)"},
   "created_at": ISODate("…")
@@ -1372,7 +1394,7 @@ async def get_job(job_id: str, data: UserData = Depends(auth.user_data)):
   <div class="table-wrap"><table>
     <thead><tr><th>Step</th><th>Done by</th><th>What happens</th></tr></thead>
     <tbody>
-      <tr><td>Search</td><td>code</td><td>One query: <code>newer_than:14d -in:sent -in:drafts -in:chats ("Example Labs" OR from:examplelabs.com …)</code> built from your Ready / Applied / Interview applications. Company names are quoted and cleaned of Gmail operators. Max 25 messages.</td></tr>
+      <tr><td>Search</td><td>code</td><td>One query: <code>newer_than:14d -in:sent -in:drafts -in:chats ("Example Labs" OR from:examplelabs.example …)</code> built from your Ready / Applied / Interview applications. Company names are quoted and cleaned of Gmail operators. Max 25 messages.</td></tr>
       <tr><td>Dedupe</td><td>code</td><td>Skip Gmail ids already in <code>processed_emails</code>.</td></tr>
       <tr><td>Read</td><td>code</td><td><code>messages.get</code> (GET), parse headers, take text/plain (or HTML with tags removed), cap the body.</td></tr>
       <tr><td>Match</td><td>code</td><td>Which of <i>your</i> applications is this about? Company name as a whole word, or a known sender domain. Free-mail domains (gmail.com…) and shared job-board domains don't count. No match → done, <b>no AI call</b>.</td></tr>
@@ -1554,7 +1576,7 @@ pytest -p no:anyio</code></pre></div>
 
   <h3>1. Backend</h3>
   <div class="cmd"><pre><code>cd backend
-conda activate test                 # or: python -m venv .venv &amp;&amp; source .venv/bin/activate
+conda create -n hiremate python=3.10 &amp;&amp; conda activate hiremate   # or: python -m venv .venv &amp;&amp; source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env                # then fill in .env (below)</code></pre></div>
   <div class="table-wrap"><table>
@@ -1735,7 +1757,6 @@ curl -b jar -X POST -H "$H" -H "$J" -d '{"action":"approve"}' localhost:8000/api
         <li><b>DNS rebinding:</b> the SSRF check resolves the host, then httpx resolves it again to connect. A hostile DNS server could answer differently the second time. Closing this fully needs connecting to the checked IP directly.</li>
         <li><b>Grounding is text matching:</b> it checks that words and numbers exist in the resume, not that a sentence is true in context. The LLM reviewer covers softer claims, and you approve the final letter.</li>
         <li><b>Free-tier rate limits:</b> Groq may still be busy for all models. The user then sees a friendly error and can retry.</li>
-        <li><b>No screenshots yet:</b> <code>docs/screenshots/</code> does not exist yet.</li>
       </ul>
     </div>
     <div class="card">
@@ -1760,7 +1781,7 @@ curl -b jar -X POST -H "$H" -H "$J" -d '{"action":"approve"}' localhost:8000/api
   <h2>Interview questions</h2>
   <p class="lead">Twenty likely questions with short answers. Click to expand (all answers print when you save as PDF).</p>
 
-  <details class="qa"><summary>1. Describe HireMate in one minute.</summary><div class="a">It is a multi-agent job application assistant. You upload a resume and add a job. A Resume Parser and a Job Analyzer turn them into structured data. A Matcher uses RAG to find evidence for each skill and computes an explainable score. A Writer drafts a cover letter, and a Reviewer fact-checks it. A LangGraph supervisor coordinates them, then the graph pauses for my approval, and a Tracker saves the result. Stack: FastAPI, LangGraph, Groq, fastembed, MongoDB, Next.js. It never applies for you.</div></details>
+  <details class="qa"><summary>1. Describe HireMate in one minute.</summary><div class="a">It is a multi-agent job application assistant. You upload a resume and add a job. A Resume Parser and a Job Analyzer turn them into structured data. A Matcher uses RAG to find evidence for each skill and computes an explainable score. A Writer drafts a cover letter, and a Reviewer fact-checks it. A LangGraph supervisor coordinates them, then the graph pauses for my approval, and a Tracker saves the result. Each person has their own account (email + password, argon2id, JWT in an httpOnly cookie) and sees only their own data. Optionally, Gmail can be connected read-only: an Email Classifier reads emails that code matched to your applications and suggests a status change ("Applied → Interview"), which only happens when you click Accept. Stack: FastAPI, LangGraph, Groq, fastembed, MongoDB, Next.js. It never applies for you and never sends or changes an email.</div></details>
 
   <details class="qa"><summary>2. Why several agents instead of one big prompt?</summary><div class="a">Each agent has one small, testable job with its own prompt and its own code checks. That makes failures easy to find (was it the match, the letter or the review?), lets me use cheap rules where no AI is needed (exact matches, routing), and lets a separate reviewer check the writer's work instead of trusting it.</div></details>
 
@@ -1780,7 +1801,7 @@ curl -b jar -X POST -H "$H" -H "$J" -d '{"action":"approve"}' localhost:8000/api
 
   <details class="qa"><summary>10. How do you stream progress? Why SSE instead of WebSockets?</summary><div class="a">The graph's updates become small events in a buffer, and <code>GET /stream</code> sends them as Server-Sent Events. SSE is one-way over plain HTTP, the browser reconnects automatically, and decisions go through normal POSTs, so two-way WebSockets aren't needed.</div></details>
 
-  <details class="qa"><summary>11. How do you run a synchronous graph inside an async API?</summary><div class="a">Short blocking calls (LLM, embeddings) use <code>asyncio.to_thread</code>. Long graph runs go to a <code>ThreadPoolExecutor</code> in <code>RunHub</code>, with a separate sync MongoDB client for the checkpointer. The API returns 202 at once and the event loop stays free.</div></details>
+  <details class="qa"><summary>11. How do you run a synchronous graph inside an async API?</summary><div class="a">Short blocking calls (LLM, embeddings, argon2 password hashing) use <code>asyncio.to_thread</code>. Long graph runs go to a <code>ThreadPoolExecutor</code> in <code>RunHub</code>, with a separate sync MongoDB client for the checkpointer. The API returns 202 at once and the event loop stays free.</div></details>
 
   <details class="qa"><summary>12. How do you test LLM code without calling the API?</summary><div class="a">Dependency injection. Agents take <code>models</code>/<code>embedder</code>, the graph takes <code>Deps</code>, and the API takes <code>Services</code>. Tests pass fakes that return scripted answers or raise real Groq errors, plus a bag-of-words embedder and <code>InMemorySaver</code>. The result is 156 fast, free, deterministic tests that run in CI with no key.</div></details>
 
@@ -1806,7 +1827,7 @@ curl -b jar -X POST -H "$H" -H "$J" -d '{"action":"approve"}' localhost:8000/api
   <span class="sec-num">Section 23</span>
   <h2>Glossary</h2>
   <dl class="gloss">
-    <dt>Agent</dt><dd>A piece of software that uses an AI model to do one task, sometimes with tools. In HireMate: Resume Parser, Job Analyzer, Matcher, Writer, Reviewer, Supervisor.</dd>
+    <dt>Agent</dt><dd>A piece of software that uses an AI model to do one task, sometimes with tools. In HireMate: Resume Parser, Job Analyzer, Matcher, Writer, Reviewer, Supervisor, and the Email Classifier (reads a Gmail email that code already matched to one of your applications and suggests a status change).</dd>
     <dt>LLM</dt><dd>Large Language Model: an AI model trained on a lot of text that can read and write language (here, models served by Groq).</dd>
     <dt>RAG</dt><dd>Retrieval-Augmented Generation: first <i>retrieve</i> the relevant pieces of your own data (resume chunks), then let the model answer using only those pieces.</dd>
     <dt>Embedding</dt><dd>A list of numbers that represents the meaning of a text. Texts with similar meanings get similar numbers.</dd>
