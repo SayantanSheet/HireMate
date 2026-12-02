@@ -139,3 +139,64 @@ export interface Stats {
   applications_by_status: Partial<Record<AppStatus, number>>;
   average_match_score: number | null;
 }
+
+// ---------- login (backend/app/auth.py) ----------
+export interface UserOut {
+  id: string;
+  email: string;
+  created_at: string;
+}
+
+export interface Credentials {
+  email: string;
+  password: string;
+}
+
+// ---------- Gmail connection (backend/app/gmail_oauth.py) ----------
+export interface GmailStatus {
+  configured: boolean;
+  connected: boolean;
+  email: string | null;
+  connected_at: string | null;
+  needs_reconnect: boolean;
+}
+
+export interface DisconnectOut {
+  was_connected: boolean;
+  revoked_at_google: boolean;
+}
+
+// ---------- Gmail suggestions (backend/app/api_models.py) ----------
+export interface SuggestionEmail {
+  date: string;
+  sender_address: string;
+  sender_domain: string;
+  subject: string;
+  snippet: string;
+}
+
+export interface Suggestion {
+  id: string;
+  application_id: string;
+  company: string | null;
+  title: string | null;
+  from_status: AppStatus;
+  to_status: AppStatus;
+  category: "interview" | "assessment" | "rejection" | "offer";
+  confidence: number;
+  evidence: string;
+  suspicious: boolean;
+  email: SuggestionEmail;
+  state: "pending" | "accepted" | "dismissed";
+  created_at: string;
+}
+
+export interface CheckReport {
+  searched: number;
+  new: number;
+  suggestions: number;
+  no_match: number;
+  not_suggested: number;
+  failed: number;
+  tracked_applications: number;
+}

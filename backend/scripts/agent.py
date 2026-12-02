@@ -1,8 +1,11 @@
 """Phase 3 demo: run the full agent team in the terminal.
 
-  python -m scripts.agent start <job_id>      # runs until it needs your approval
-  python -m scripts.agent resume <thread_id>  # continue later - even after a restart!
-  python -m scripts.agent status <thread_id>
+  python -m scripts.agent --email you@example.com start <job_id>      # runs until it needs your approval
+  python -m scripts.agent --email you@example.com resume <thread_id>  # continue later - even after a restart!
+  python -m scripts.agent --email you@example.com status <thread_id>
+
+--email picks the account. Runs started here are saved as that user's runs (they show up
+in the web app too), and you can only resume/inspect your own runs.
 """
 from __future__ import annotations
 
@@ -10,9 +13,11 @@ import argparse
 import sys
 import textwrap
 import uuid
+from datetime import datetime, timezone
 
 from app.config import ConfigError
 from app.db import DatabaseUnavailable
+from app.sync_store import sync_db
 from app.wiring import load_inputs, real_runner
 
 
@@ -61,6 +66,7 @@ def ask(runner, thread_id: str, st: dict) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser(prog="agent")
+    ap.add_argument("--email", required=True, help="the account whose data to use")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("start").add_argument("job_id")
     sub.add_parser("resume").add_argument("thread_id")
@@ -68,15 +74,25 @@ def main() -> int:
     args = ap.parse_args()
     try:
         runner = real_runner()
+        user = sync_db().users.find_one({"email": args.email.strip().lower()})
+        if not user:
+            print(f"ERROR: no account for {args.email}. Sign up in the web app first.")
+            return 1
         if args.cmd == "start":
-            profile, job = load_inputs(args.job_id)
+            profile, job = load_inputs(user["_id"], args.job_id)
             if not profile or not job:
                 print("ERROR: need a saved profile and a valid job id (see `python -m scripts.cli show jobs`).")
                 return 1
             thread_id = str(uuid.uuid4())
+            now = datetime.now(timezone.utc)
+            sync_db().runs.insert_one({"_id": thread_id, "job_id": args.job_id, "status": "running", "events": [],
+                                       "created_at": now, "updated_at": now, "user_id": user["_id"]})
             print(f"thread_id = {thread_id}\n")
             ask(runner, thread_id, show(runner.start(thread_id, args.job_id, profile, job)))
         else:
+            if not sync_db().runs.find_one({"_id": args.thread_id, "user_id": user["_id"]}):
+                print("ERROR: unknown thread_id.")   # same message for "not yours"
+                return 1
             st = runner.status(args.thread_id)
             if not st["exists"]:
                 print("ERROR: unknown thread_id.")

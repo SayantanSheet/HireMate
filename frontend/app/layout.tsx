@@ -5,6 +5,7 @@ import { GeistSans } from "geist/font/sans";
 import AppShell from "@/components/AppShell";
 import { themeInitScript } from "@/components/theme";
 import { ToastProvider } from "@/components/ui";
+import { AuthProvider } from "@/lib/auth";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -21,7 +22,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body>
         <ToastProvider>
-          <AppShell>{children}</AppShell>
+          <AuthProvider>
+            <AppShell>{children}</AppShell>
+          </AuthProvider>
         </ToastProvider>
       </body>
     </html>
