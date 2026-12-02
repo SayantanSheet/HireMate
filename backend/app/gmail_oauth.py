@@ -203,6 +203,7 @@ class GmailStatus(BaseModel):
     connected: bool
     email: str | None = None
     connected_at: datetime | None = None
+    needs_reconnect: bool = False      # Google stopped accepting the token (e.g. Testing mode's 7 days)
 
 
 class ConnectOut(BaseModel):
@@ -234,7 +235,8 @@ def _back_to_settings(request: Request, result: str) -> RedirectResponse:
 async def status(request: Request, repo: repository.UserData = Depends(auth.user_data)):
     conn = await repo.get_gmail_connection()
     return {"configured": _settings(request) is not None, "connected": conn is not None,
-            "email": (conn or {}).get("email"), "connected_at": (conn or {}).get("connected_at")}
+            "email": (conn or {}).get("email"), "connected_at": (conn or {}).get("connected_at"),
+            "needs_reconnect": bool((conn or {}).get("needs_reconnect"))}
 
 
 @router.post("/connect", response_model=ConnectOut)

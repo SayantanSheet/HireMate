@@ -5,8 +5,8 @@
 // `credentials: "include"` makes the browser send that cookie to the API, and every
 // state-changing request carries the CSRF header the backend requires.
 import type {
-  ApplicationOut, AppStatus, Credentials, DecisionIn, DisconnectOut, GmailStatus, JobIn, JobOut, Profile,
-  ProfileOut, RunStarted, RunState, Stats, UserOut,
+  ApplicationOut, AppStatus, CheckReport, Credentials, DecisionIn, DisconnectOut, GmailStatus, JobIn, JobOut,
+  Profile, ProfileOut, RunStarted, RunState, Stats, Suggestion, UserOut,
 } from "./types";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -77,6 +77,12 @@ export const api = {
   gmailStatus: () => request<GmailStatus>("/api/gmail/status"),
   gmailConnect: () => request<{ auth_url: string }>("/api/gmail/connect", { method: "POST" }),
   gmailDisconnect: () => request<DisconnectOut>("/api/gmail/disconnect", { method: "POST" }),
+  gmailCheck: () => request<CheckReport>("/api/gmail/check", { method: "POST" }),
+
+  listSuggestions: () => request<Suggestion[]>("/api/suggestions"),
+  suggestionCount: () => request<{ pending: number }>("/api/suggestions/count"),
+  acceptSuggestion: (id: string) => request<ApplicationOut>(`/api/suggestions/${id}/accept`, { method: "POST" }),
+  dismissSuggestion: (id: string) => request<void>(`/api/suggestions/${id}/dismiss`, { method: "POST" }),
 
   stats: () => request<Stats>("/api/stats"),
 
@@ -103,3 +109,7 @@ export const api = {
   setStatus: (id: string, status: AppStatus) =>
     request<ApplicationOut>(`/api/applications/${id}`, json("PATCH", { status })),
 };
+
+/** Tell the nav badge to refetch the pending-suggestions count. */
+export const SUGGESTIONS_CHANGED = "hm:suggestions-changed";
+export const notifySuggestionsChanged = () => window.dispatchEvent(new Event(SUGGESTIONS_CHANGED));

@@ -14,7 +14,7 @@ Multi-user rule (enforced HERE, nowhere else):
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Callable
 
 from bson import ObjectId
 from bson.errors import InvalidId
@@ -26,7 +26,9 @@ from app.db import OAUTH_STATE_TTL_S, get_db
 from app.schemas import Job, MatchResult, Profile
 
 # everything owned by a user (all deleted with the account)
-USER_COLLECTIONS = ("profiles", "jobs", "runs", "applications", "gmail_connections", "oauth_states")
+USER_COLLECTIONS = ("profiles", "jobs", "runs", "applications", "gmail_connections", "oauth_states",
+                    "suggestions", "processed_emails")
+TRACKED_STATUSES = ("ready", "applied", "interview")   # Gmail looks for news about these
 
 CHECKPOINT_COLLECTIONS = ("checkpoints", "checkpoint_writes")      # LangGraph MongoDBSaver
 
@@ -52,6 +54,10 @@ def _oid(value: Any) -> ObjectId | None:
         return ObjectId(value)
     except (InvalidId, TypeError):
         return None
+
+
+class StaleSuggestion(RuntimeError):
+    """The application's status changed after the suggestion was made."""
 
 
 class UserData:
@@ -187,7 +193,8 @@ class UserData:
         now = _now()
         await self.db.gmail_connections.update_one(
             self._q(),
-            {"$set": {"email": email, "refresh_token_enc": refresh_token_enc, "scope": scope, "connected_at": now}},
+            {"$set": {"email": email, "refresh_token_enc": refresh_token_enc, "scope": scope, "connected_at": now,
+                      "needs_reconnect": False}},
             upsert=True,
         )
 
@@ -196,6 +203,95 @@ class UserData:
 
     async def delete_gmail_connection(self) -> bool:
         return (await self.db.gmail_connections.delete_one(self._q())).deleted_count == 1
+
+    async def set_gmail_needs_reconnect(self, value: bool) -> None:
+        await self.db.gmail_connections.update_one(self._q(), {"$set": {"needs_reconnect": value}})
+
+    # ---------- Gmail suggestions (Phase D) ----------
+    # Minimum data: for each email we keep only its Gmail id, date, sender, subject, a short
+    # snippet and the classification. Never the body.
+
+    async def tracked_applications(self) -> list[dict[str, Any]]:
+        """Applications Gmail should look for news about, with the job's source URL (for domains)."""
+        apps = [d async for d in self.db.applications.find(
+            self._q(status={"$in": list(TRACKED_STATUSES)}),
+            {"company": 1, "title": 1, "status": 1, "job_id": 1, "known_sender_domains": 1})]
+        job_ids = [oid for oid in (_oid(a.get("job_id")) for a in apps) if oid]
+        urls = {str(j["_id"]): j.get("source_url") async for j in
+                self.db.jobs.find(self._q(_id={"$in": job_ids}), {"source_url": 1})}
+        return [{**a, "source_url": urls.get(str(a.get("job_id")))} for a in apps]
+
+    async def processed_gmail_ids(self, gmail_ids: list[str]) -> set[str]:
+        cursor = self.db.processed_emails.find(self._q(gmail_id={"$in": gmail_ids}), {"gmail_id": 1})
+        return {d["gmail_id"] async for d in cursor}
+
+    async def mark_processed(self, gmail_id: str, outcome: str) -> None:
+        """Dedupe record: Gmail id + what happened. No email content."""
+        await self.db.processed_emails.update_one(
+            self._q(gmail_id=gmail_id), {"$setOnInsert": {"outcome": outcome, "processed_at": _now()}}, upsert=True)
+
+    async def create_suggestion(self, doc: dict[str, Any]) -> bool:
+        """At most one suggestion per email (unique index on user_id + gmail_id)."""
+        try:
+            await self.db.suggestions.insert_one({**doc, "state": "pending", "created_at": _now(),
+                                                  "user_id": self.user_id})
+            return True
+        except DuplicateKeyError:
+            return False
+
+    async def list_suggestions(self, state: str = "pending") -> list[dict[str, Any]]:
+        cursor = self.db.suggestions.find(self._q(state=state)).sort("email.date", -1).limit(100)
+        out = []
+        async for d in cursor:
+            d["application_id"] = str(d["application_id"])
+            out.append(to_api(d))
+        return out
+
+    async def count_pending_suggestions(self) -> int:
+        return await self.db.suggestions.count_documents(self._q(state="pending"))
+
+    async def dismiss_suggestion(self, suggestion_id: str) -> bool:
+        """Dismissed = hidden forever (the email is already marked processed, so it never comes back)."""
+        oid = _oid(suggestion_id)
+        if oid is None:
+            return False
+        res = await self.db.suggestions.update_one(self._q(_id=oid, state="pending"),
+                                                   {"$set": {"state": "dismissed", "decided_at": _now()}})
+        return res.modified_count == 1
+
+    async def accept_suggestion(self, suggestion_id: str,
+                                learn_domain: Callable[[dict[str, Any]], str | None] | None = None,
+                                ) -> dict[str, Any] | None:
+        """The ONLY place a Gmail suggestion changes an application, and only because you clicked Accept.
+        None = no such pending suggestion (404). StaleSuggestion = the status moved on (409)."""
+        oid = _oid(suggestion_id)
+        if oid is None:
+            return None
+        now = _now()
+        # 1. claim the suggestion (pending -> accepted) atomically, so a double click can't apply it twice
+        sug = await self.db.suggestions.find_one_and_update(
+            self._q(_id=oid, state="pending"), {"$set": {"state": "accepted", "decided_at": now}})
+        if sug is None:
+            return None
+        # 2. change the application ONLY if it still has the status the suggestion was made for
+        update: dict[str, Any] = {
+            "$set": {"status": sug["to_status"], "updated_at": now},
+            "$push": {"status_history": {"status": sug["to_status"], "at": now, "source": "gmail",
+                                         "suggestion_id": str(oid)}},
+        }
+        domain = learn_domain(sug) if learn_domain else None
+        if domain:   # next time, emails from this domain are matched to this application
+            update["$addToSet"] = {"known_sender_domains": domain}
+        doc = await self.db.applications.find_one_and_update(
+            self._q(_id=sug["application_id"], status=sug["from_status"]), update,
+            return_document=ReturnDocument.AFTER)
+        if doc is None:
+            # put the suggestion back the way it was and tell the user
+            await self.db.suggestions.update_one(self._q(_id=oid), {"$set": {"state": "pending"},
+                                                                     "$unset": {"decided_at": ""}})
+            raise StaleSuggestion("This application changed since the suggestion was made. Dismiss it, "
+                                  "or update the status yourself on the Applications board.")
+        return to_api(doc)
 
     # ---------- delete everything ----------
 

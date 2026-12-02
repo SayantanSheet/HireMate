@@ -3,7 +3,7 @@
 // It is also the login gate: /login and /signup get a bare page; every other page is shown
 // only to a logged-in user (others are sent to /login?next=<where they wanted to go>).
 import {
-  Briefcase, FileText, LayoutDashboard, LogOut, Menu, Settings, ShieldCheck, SquareKanban, UserRound, X,
+  Briefcase, FileText, Inbox, LayoutDashboard, LogOut, Menu, Settings, ShieldCheck, SquareKanban, UserRound, X,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -11,6 +11,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ThemeToggle } from "@/components/theme";
 import { Button, cx, ErrorBox, Loading } from "@/components/ui";
+import { api, SUGGESTIONS_CHANGED } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
 const PUBLIC_PATHS = ["/login", "/signup"];
@@ -20,6 +21,7 @@ const NAV: { href: string; label: string; Icon: LucideIcon; also?: string[] }[] 
   { href: "/resume", label: "Resume", Icon: FileText },
   { href: "/jobs", label: "Jobs", Icon: Briefcase, also: ["/runs"] },   // agent runs belong to a job
   { href: "/applications", label: "Applications", Icon: SquareKanban },
+  { href: "/suggestions", label: "Suggestions", Icon: Inbox },
   { href: "/settings", label: "Settings", Icon: Settings },
 ];
 
@@ -41,7 +43,21 @@ export function Logo({ className = "" }: { className?: string }) {
   );
 }
 
+/** Pending Gmail suggestions, for the nav badge. Refreshes on navigation and on SUGGESTIONS_CHANGED. */
+function usePendingSuggestions(path: string): number {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    const load = () => api.suggestionCount().then((r) => alive && setCount(r.pending)).catch(() => {});
+    void load();
+    window.addEventListener(SUGGESTIONS_CHANGED, load);
+    return () => { alive = false; window.removeEventListener(SUGGESTIONS_CHANGED, load); };
+  }, [path]);
+  return count;
+}
+
 function NavList({ path }: { path: string }) {
+  const pending = usePendingSuggestions(path);
   return (
     <nav aria-label="Main">
       <ul className="space-y-0.5">
@@ -54,6 +70,10 @@ function NavList({ path }: { path: string }) {
                   on ? "bg-accent-soft text-accent-soft-fg" : "text-fg-muted hover:bg-surface-3 hover:text-fg")}>
                 <item.Icon className={cx("h-4 w-4 shrink-0", on ? "" : "text-fg-subtle group-hover:text-fg-muted")} aria-hidden />
                 {item.label}
+                {item.href === "/suggestions" && pending > 0 && (
+                  <span className="ml-auto rounded-full bg-accent px-1.5 text-caption font-semibold text-accent-fg tabular-nums"
+                    aria-label={`${pending} pending`}>{pending}</span>
+                )}
               </Link>
             </li>
           );

@@ -89,6 +89,10 @@ async def ensure_indexes(db: AsyncDatabase | None = None) -> None:
     await db.gmail_connections.create_index([("user_id", ASCENDING)], unique=True)
     await db.oauth_states.create_index([("user_id", ASCENDING), ("created_at", DESCENDING)])
     await db.oauth_states.create_index([("created_at", ASCENDING)], expireAfterSeconds=OAUTH_STATE_TTL_S)
+    # Gmail suggestions: one suggestion per email; "already processed" is a per-user Gmail id lookup
+    await db.suggestions.create_index([("user_id", ASCENDING), ("gmail_id", ASCENDING)], unique=True)
+    await db.suggestions.create_index([("user_id", ASCENDING), ("state", ASCENDING), ("email.date", DESCENDING)])
+    await db.processed_emails.create_index([("user_id", ASCENDING), ("gmail_id", ASCENDING)], unique=True)
     # auth: one account per email; failed logins disappear by themselves after the window
     await db.users.create_index([("email", ASCENDING)], unique=True)
     await db.login_failures.create_index([("email", ASCENDING), ("ip", ASCENDING), ("at", DESCENDING)])
