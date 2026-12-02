@@ -69,7 +69,7 @@ async def cmd_match(args) -> None:
         raise ResumeError("No profile saved. Run `resume <pdf>` first.")
     if not job:
         raise JobSourceError(f"No job with id {args.job_id}. See `show jobs`.")
-    print("Matching (first run downloads the embedding model, ~130 MB)...")
+    print("Matching (first run downloads the embedding model, ~67 MB)...")
     match = await asyncio.to_thread(match_profile_to_job, profile, job)
     await args.repo.save_match(args.job_id, match)
     print(f"\nScore: {match.score}/100   ({match.formula})")
