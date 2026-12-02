@@ -72,7 +72,8 @@ async def test_delete_all_removes_only_my_data(test_db):
         await test_db.checkpoint_writes.insert_one({"thread_id": t})
     deleted = await a.delete_all()
     assert deleted == {"checkpoints": 1, "checkpoint_writes": 1, "profiles": 1, "jobs": 1, "runs": 1,
-                       "applications": 1, "gmail_connections": 0, "oauth_states": 0}
+                       "applications": 1, "gmail_connections": 0, "oauth_states": 0,
+                       "suggestions": 0, "processed_emails": 0}
     for name in ("profiles", "jobs", "runs", "applications"):
         assert await test_db[name].count_documents({"user_id": a.user_id}) == 0
         assert await test_db[name].count_documents({"user_id": b.user_id}) == 1

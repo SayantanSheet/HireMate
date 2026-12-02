@@ -80,9 +80,11 @@ export default function GmailCard() {
               <div className="flex items-center gap-2">
                 <Mail className="h-4 w-4 shrink-0 text-fg-subtle" aria-hidden />
                 <span className="truncate text-body font-medium text-fg">{data.email}</span>
-                <Badge tone="success">Read-only</Badge>
+                {data.needs_reconnect ? <Badge tone="danger">Expired</Badge> : <Badge tone="success">Read-only</Badge>}
               </div>
-              {data.connected_at && <p className="mt-1 text-caption text-fg-subtle">Connected {shortDate(data.connected_at)}</p>}
+              {data.needs_reconnect ? (
+                <p className="mt-1 text-caption text-danger" role="alert">Google stopped accepting this connection (in Testing mode it lasts 7 days). Click Reconnect.</p>
+              ) : data.connected_at && <p className="mt-1 text-caption text-fg-subtle">Connected {shortDate(data.connected_at)}</p>}
             </div>
             <div className="flex gap-2">
               <Button variant="secondary" onClick={connect} loading={busy}>Reconnect</Button>

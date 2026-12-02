@@ -92,3 +92,44 @@ class Stats(BaseModel):
     jobs_count: int = 0
     applications_by_status: dict[str, int]
     average_match_score: Optional[float] = None
+
+
+# ---------------- Gmail suggestions (Phase D) ----------------
+
+class SuggestionEmail(BaseModel):
+    """Only these email fields are ever stored or shown (no body)."""
+    date: datetime
+    sender_address: str
+    sender_domain: str
+    subject: str
+    snippet: str
+
+
+class SuggestionOut(BaseModel):
+    id: str
+    application_id: str
+    company: Optional[str] = None
+    title: Optional[str] = None
+    from_status: AppStatus
+    to_status: AppStatus
+    category: Literal["interview", "assessment", "rejection", "offer"]
+    confidence: float
+    evidence: str
+    suspicious: bool = False
+    email: SuggestionEmail
+    state: Literal["pending", "accepted", "dismissed"]
+    created_at: datetime
+
+
+class SuggestionCount(BaseModel):
+    pending: int
+
+
+class CheckReportOut(BaseModel):
+    searched: int
+    new: int
+    suggestions: int
+    no_match: int
+    not_suggested: int
+    failed: int
+    tracked_applications: int

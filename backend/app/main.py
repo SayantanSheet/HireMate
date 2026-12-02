@@ -26,17 +26,19 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 
-from app import auth, db, gmail_oauth
-from app.agents import job_analyzer, matcher, resume_parser
+from app import auth, db, email_suggestions, gmail_oauth
+from app.agents import email_classifier, job_analyzer, matcher, resume_parser
 from app.api_models import (
-    ApplicationOut, DecisionIn, JobIn, JobOut, ProfileOut, RunStarted, RunState, Stats, StatusPatch,
+    ApplicationOut, CheckReportOut, DecisionIn, JobIn, JobOut, ProfileOut, RunStarted, RunState, Stats, StatusPatch,
+    SuggestionCount, SuggestionOut,
 )
 from app.config import AuthSettings, ConfigError, GmailSettings, get_auth_settings, get_gmail_settings
 from app.llm import AllModelsFailed
 from app.logging_setup import get_logger
 from app.run_hub import RunHub
 from app.runner import AgentRunner
-from app.repository import UserData, delete_user
+from app.gmail_reader import GmailAccessExpired, HttpGmailReader
+from app.repository import StaleSuggestion, UserData, delete_user
 from app.schemas import Profile
 
 log = get_logger(__name__)
@@ -68,6 +70,8 @@ class Services:
     runner_factory: Callable[[], AgentRunner] = _real_runner
     persist_event: Callable = _persist_event
     google_client_factory: Callable[[GmailSettings], Any] = gmail_oauth.GoogleOAuthClient
+    gmail_reader_factory: Callable[[GmailSettings, str], Any] = HttpGmailReader   # (settings, refresh token)
+    classify_email: Callable = email_classifier.classify_email
     _runner: AgentRunner | None = field(default=None, repr=False)
 
     @property
@@ -97,10 +101,12 @@ def create_app(services: Services | None = None, mongo_uri: str | None = None, d
         gs = app.state.gmail_settings
         app.state.google_client = services.google_client_factory(gs) if gs is not None else None
         await db.connect(mongo_uri, db_name)   # raises DatabaseUnavailable with a clear message
-        await db.ensure_indexes()
-        yield
-        hub.shutdown()
-        await db.close()
+        try:
+            await db.ensure_indexes()
+            yield
+        finally:   # always disconnect, even if startup or a request handler blew up
+            hub.shutdown()
+            await db.close()
 
     app = FastAPI(title="HireMate API", version="1.0", lifespan=lifespan)
     app.state.hub, app.state.services, app.state.auth_settings = hub, services, auth_settings
@@ -322,6 +328,67 @@ def create_app(services: Services | None = None, mongo_uri: str | None = None, d
     @protected.get("/api/stats", response_model=Stats)
     async def stats(repo: UserData = Depends(auth.user_data)):
         return await repo.stats()
+
+    # ---------- Gmail suggestions (human-in-the-loop) ----------
+    checking: set[str] = set()   # users with a Gmail check in progress (one at a time each)
+
+    @protected.post("/api/gmail/check", response_model=CheckReportOut)
+    async def check_gmail(repo: UserData = Depends(auth.user_data)):
+        """Manual "Check Gmail now". Only CREATES suggestions; never changes an application."""
+        settings = app.state.gmail_settings
+        if settings is None:
+            raise HTTPException(503, "Gmail is not set up on this server. See docs/GMAIL_SETUP.md.")
+        conn = await repo.get_gmail_connection()
+        if not conn:
+            raise HTTPException(409, "Connect Gmail in Settings first.")
+        try:
+            refresh_token = gmail_oauth.TokenCipher(settings.token_key).decrypt(conn["refresh_token_enc"])
+        except gmail_oauth.GmailTokenUnreadable as e:
+            await repo.set_gmail_needs_reconnect(True)
+            raise HTTPException(409, str(e)) from None
+        key = str(repo.user_id)
+        if key in checking:
+            raise HTTPException(409, "A Gmail check is already running. Wait a moment.")
+        checking.add(key)
+        try:
+            reader = services.gmail_reader_factory(settings, refresh_token)
+            report = await email_suggestions.check_gmail(repo, reader, services.classify_email)
+        except GmailAccessExpired:
+            await repo.set_gmail_needs_reconnect(True)
+            raise HTTPException(409, "Gmail access has expired (in Google's Testing mode it lasts 7 days). "
+                                     "Reconnect Gmail in Settings.") from None
+        except gmail_oauth.GoogleOAuthError as e:
+            raise HTTPException(502, str(e)) from None
+        finally:
+            checking.discard(key)
+        if conn.get("needs_reconnect"):
+            await repo.set_gmail_needs_reconnect(False)
+        return email_suggestions.report_dict(report)
+
+    @protected.get("/api/suggestions", response_model=list[SuggestionOut])
+    async def list_suggestions(repo: UserData = Depends(auth.user_data)):
+        return await repo.list_suggestions("pending")
+
+    @protected.get("/api/suggestions/count", response_model=SuggestionCount)
+    async def count_suggestions(repo: UserData = Depends(auth.user_data)):
+        return {"pending": await repo.count_pending_suggestions()}
+
+    @protected.post("/api/suggestions/{suggestion_id}/accept", response_model=ApplicationOut)
+    async def accept_suggestion(suggestion_id: str, repo: UserData = Depends(auth.user_data)):
+        """YOU accept: only now does the application's status change (history source: "gmail")."""
+        try:
+            doc = await repo.accept_suggestion(suggestion_id, learn_domain=email_suggestions.domain_to_learn)
+        except StaleSuggestion as e:
+            raise HTTPException(409, str(e)) from None
+        if not doc:
+            raise HTTPException(404, "Suggestion not found.")
+        return doc
+
+    @protected.post("/api/suggestions/{suggestion_id}/dismiss", status_code=204)
+    async def dismiss_suggestion(suggestion_id: str, repo: UserData = Depends(auth.user_data)):
+        if not await repo.dismiss_suggestion(suggestion_id):
+            raise HTTPException(404, "Suggestion not found.")
+        return None
 
     # ---------- account ----------
     @protected.delete("/api/account", status_code=204)

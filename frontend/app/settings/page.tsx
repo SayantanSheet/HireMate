@@ -56,7 +56,7 @@ export default function SettingsPage() {
         <GmailCard />
 
         <Card title="Delete my account"
-          description="Removes your account and ALL your data: resume profile, jobs, agent runs (and their saved progress) and applications. This cannot be undone.">
+          description="Removes your account and ALL your data: resume profile, jobs, agent runs (and their saved progress), applications and Gmail suggestions. Gmail access is revoked at Google too. This cannot be undone.">
           <Button variant="danger" onClick={() => setOpen(true)}><Trash2 aria-hidden />Delete my account</Button>
         </Card>
       </PageBody>

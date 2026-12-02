@@ -275,7 +275,8 @@ async def test_feature_off_when_not_configured():
         async with api_client(app) as c:
             await signup(c, f"{ObjectId()}@example.com")
             assert (await c.get("/api/gmail/status")).json() == {
-                "configured": False, "connected": False, "email": None, "connected_at": None}
+                "configured": False, "connected": False, "email": None, "connected_at": None,
+                "needs_reconnect": False}
             r = await c.post("/api/gmail/connect")
             assert r.status_code == 503 and "GMAIL_SETUP" in r.json()["detail"]
     MongoClient(URI, serverSelectionTimeoutMS=TIMEOUT_MS).drop_database(DB)
