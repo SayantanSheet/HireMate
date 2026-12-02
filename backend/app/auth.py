@@ -13,6 +13,7 @@ Passwords are never stored, logged or returned. Only the argon2 hash is stored.
 """
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -52,6 +53,20 @@ def verify_password(password_hash: str, password: str) -> bool:
         return _hasher.verify(password_hash, password)
     except (VerificationError, InvalidHashError):
         return False
+
+
+def needs_rehash(password_hash: str) -> bool:
+    return _hasher.check_needs_rehash(password_hash)
+
+
+# argon2 is deliberately slow (tens of ms of CPU). Run it in a worker thread so one login
+# doesn't block every other request on the event loop.
+async def hash_password_async(password: str) -> str:
+    return await asyncio.to_thread(hash_password, password)
+
+
+async def verify_password_async(password_hash: str, password: str) -> bool:
+    return await asyncio.to_thread(verify_password, password_hash, password)
 
 
 # ---------------- tokens ----------------
@@ -159,7 +174,7 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 @router.post("/signup", response_model=UserOut, status_code=201)
 async def signup(body: Credentials, request: Request, response: Response):
     try:
-        user = await repository.create_user(_normalise(body.email), hash_password(body.password))
+        user = await repository.create_user(_normalise(body.email), await hash_password_async(body.password))
     except repository.EmailTaken as e:
         raise HTTPException(status.HTTP_409_CONFLICT, str(e)) from None
     settings = _settings(request)
@@ -178,14 +193,14 @@ async def login(body: LoginIn, request: Request, response: Response):
                             headers={"Retry-After": str(LOGIN_FAILURE_WINDOW_S)})
 
     user = await repository.get_user_by_email(email)
-    ok = verify_password(user["password_hash"] if user else _DUMMY_HASH, body.password)
+    ok = await verify_password_async(user["password_hash"] if user else _DUMMY_HASH, body.password)
     if not user or not ok:
         await repository.record_login_failure(email, ip)
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Wrong email or password.")
 
     await repository.clear_login_failures(email, ip)
-    if _hasher.check_needs_rehash(user["password_hash"]):
-        await repository.set_password_hash(user["_id"], hash_password(body.password))
+    if needs_rehash(user["password_hash"]):
+        await repository.set_password_hash(user["_id"], await hash_password_async(body.password))
     settings = _settings(request)
     _set_session_cookie(response, make_token(user, settings), settings)
     return user_out(user)

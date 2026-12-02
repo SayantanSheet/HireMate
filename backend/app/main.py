@@ -398,7 +398,7 @@ def create_app(services: Services | None = None, mongo_uri: str | None = None, d
         """Delete my account and ALL my data. Needs the password again (a stolen open
         session alone can't wipe an account). Data goes first, the user document last,
         so a failure half-way can simply be retried."""
-        if not auth.verify_password(user["password_hash"], body.password):
+        if not await auth.verify_password_async(user["password_hash"], body.password):
             raise HTTPException(403, "Wrong password.")
         if any(hub.is_running(t) for t in await repo.run_ids()):
             raise HTTPException(409, "An agent run is still working. Wait for it to finish, then try again.")
