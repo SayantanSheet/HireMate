@@ -97,6 +97,16 @@ Use `localhost` for both the app and the API (not `127.0.0.1`), or the login coo
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GMAIL_TOKEN_KEY` | only for Gmail | Set all three or none. Step by step: [docs/GMAIL_SETUP.md](docs/GMAIL_SETUP.md) |
 | `GOOGLE_REDIRECT_URI`, `FRONTEND_URL` | no | Defaults `http://localhost:8000/api/gmail/callback`, `http://localhost:3000` |
 
+## Deploy (Render)
+
+[`render.yaml`](render.yaml) creates two web services: `hiremate-api` (FastAPI) and `hiremate-web` (Next.js).
+
+1. Render → New → Blueprint → pick this repo. Enter `GROQ_API_KEY`, `MONGODB_URI` and, for `BACKEND_URL`, the API's URL (`https://hiremate-api.onrender.com`, or the name Render gave it).
+2. MongoDB Atlas → Network Access → allow `0.0.0.0/0` (Render's free plan has no fixed IP).
+3. If the API's URL differs from what you entered, fix `BACKEND_URL` on `hiremate-web` and redeploy it (it is read at build time).
+
+The browser only talks to `hiremate-web`, which forwards `/api/*` to the API, so the `SameSite=Lax` login cookie stays first-party. Free instances sleep after ~15 minutes idle (first request then takes about a minute) and have 512 MB of memory.
+
 ## Limitations
 
 - **Gmail in Google's Testing mode:** at most 100 test users, and access expires 7 days after consent (click Reconnect). A public launch needs Google's verification for the restricted `gmail.readonly` scope.
@@ -111,7 +121,6 @@ Use `localhost` for both the app and the API (not `127.0.0.1`), or the login coo
 - Scheduled Gmail checks per user, or Gmail push notifications.
 - Password reset, email verification and "log out everywhere".
 - An official job API (for example Adzuna) behind `load_job_from_url()`.
-- Deployment: frontend on Vercel, backend on a container host (HTTPS, `APP_ENV=production`), Atlas with an IP access list.
 
 Full technical details (architecture, API, database, agents, tests): [docs/project-overview.html](docs/project-overview.html).
 

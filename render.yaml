@@ -1,0 +1,48 @@
+# Render Blueprint: Dashboard > New > Blueprint > pick this repo.
+# Two web services. The browser only talks to hiremate-web; it forwards /api/* to
+# hiremate-api (frontend/next.config.ts), so the login cookie stays first-party.
+#
+# After the first deploy:
+#   1. Copy hiremate-api's URL (https://hiremate-api-xxxx.onrender.com) into
+#      hiremate-web's BACKEND_URL, then redeploy hiremate-web (it is read at build time).
+#   2. MongoDB Atlas > Network Access: allow 0.0.0.0/0 (Render's free plan has no fixed IP).
+#
+# Gmail (optional): add GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GMAIL_TOKEN_KEY,
+# GOOGLE_REDIRECT_URI=https://<web>.onrender.com/api/gmail/callback and
+# FRONTEND_URL=https://<web>.onrender.com to hiremate-api, and add that redirect URI
+# in the Google Cloud console. See docs/GMAIL_SETUP.md.
+
+services:
+  - type: web
+    name: hiremate-api
+    runtime: python
+    rootDir: backend
+    plan: free            # 512 MB; switch to starter if the embedding model runs out of memory
+    buildCommand: pip install -r requirements.txt
+    # One process only: agent runs and live events are kept in memory.
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.10.16
+      - key: APP_ENV
+        value: production   # Secure login cookie
+      - key: JWT_SECRET
+        generateValue: true
+      - key: GROQ_API_KEY
+        sync: false         # asked for when you create the Blueprint
+      - key: MONGODB_URI
+        sync: false
+
+  - type: web
+    name: hiremate-web
+    runtime: node
+    rootDir: frontend
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: BACKEND_URL
+        sync: false         # https://hiremate-api-xxxx.onrender.com (no trailing path)
